@@ -1,5 +1,8 @@
+using System.Net;
+using System.Net.Sockets;
 using EventFlow.Application.DTOs;
 using EventFlow.Application.Interfaces;
+using EventFlow.Application.Services;
 using EventFlow.Domain.Entities;
 using EventFlow.Domain.Enums;
 using EventFlow.Infrastructure.Services;
@@ -161,6 +164,51 @@ public class DeliveryProcessorTests
     }
 
     [Fact]
+    public async Task RetryAndManualReplay_RecheckDnsAndDeadLetterChangedDestination()
+    {
+        var fixture = new Fixture();
+        var hosts = new List<string>();
+        var endpoints = new List<IPEndPoint>();
+        using var handler = WebhookTransportTests.Handler((host, _) =>
+        {
+            hosts.Add(host);
+            return Task.FromResult(new[] { IPAddress.Parse(hosts.Count == 1 ? "8.8.8.8" : "10.0.0.5") });
+        }, (endpoint, _) =>
+        {
+            endpoints.Add(endpoint);
+            throw new SocketException((int)SocketError.ConnectionRefused);
+        });
+        using var client = new HttpClient(handler);
+        var processor = new DeliveryProcessor(fixture.Repository, WebhookTransportTests.Sender(client, fixture.Clock),
+            fixture.Keys, Options.Create(fixture.Options), fixture.Clock, NullLogger<DeliveryProcessor>.Instance);
+
+        var retryAt = await processor.ProcessAsync(fixture.Delivery.DeliveryId, default);
+        Assert.Equal(DeliveryStatus.RetryScheduled, fixture.Delivery.Status);
+        Assert.Equal("8.8.8.8", Assert.Single(endpoints).Address.ToString());
+        fixture.Clock.Now = new DateTimeOffset(Assert.IsType<DateTime>(retryAt));
+
+        Assert.Null(await processor.ProcessAsync(fixture.Delivery.DeliveryId, default));
+        Assert.Equal(DeliveryStatus.DeadLetter, fixture.Delivery.Status);
+        Assert.Contains("prohibited destination", fixture.Delivery.Attempts.Last().ErrorMessage);
+        Assert.False(await processor.ProcessNextAsync());
+
+        var project = fixture.Delivery.Event.Project;
+        var projects = new ProjectServiceTests.ProjectRepositoryStub();
+        var membership = fixture.Membership;
+        projects.Projects.Add(project);
+        projects.Memberships.Add(membership);
+        var inspection = new DeliveryInspectionService(fixture.Repository, projects, NullLogger<DeliveryInspectionService>.Instance);
+        var replay = await inspection.ReplayAsync(project.ProjectId, fixture.Delivery.DeliveryId, membership.UserId, default);
+        Assert.Equal(fixture.Delivery.DeliveryId, replay.ReplayOfDeliveryId);
+        Assert.Null(await processor.ProcessAsync(replay.DeliveryId, default));
+        var replayed = Assert.IsType<Delivery>(await fixture.Repository.GetAsync(project.ProjectId, replay.DeliveryId, default));
+        Assert.Equal(DeliveryStatus.DeadLetter, replayed.Status);
+        Assert.Contains("prohibited destination", Assert.Single(replayed.Attempts).ErrorMessage);
+        Assert.Equal(new[] { "example.com", "example.com", "example.com" }, hosts);
+        Assert.Single(endpoints);
+    }
+
+    [Fact]
     public async Task CallerCancellation_LeavesClaimRecoverableWithoutRecordingFailure()
     {
         var fixture = new Fixture();
@@ -231,13 +279,16 @@ public class DeliveryProcessorTests
         public DeliveryProcessingOptions Options { get; } = new();
         public StubSender Sender { get; } = new();
         public StubKeys Keys { get; } = new();
+        public ProjectMembership Membership { get; }
         public Delivery Delivery { get; }
         public StubRepository Repository { get; }
         public DeliveryProcessor Processor { get; }
 
         public Fixture(bool hasDelivery = true)
         {
-            var project = Project.Create("Test", Guid.NewGuid()).Project;
+            var creation = Project.Create("Test", Guid.NewGuid());
+            var project = creation.Project;
+            Membership = creation.Membership;
             var endpoint = project.RegisterEndpoint("https://example.com/webhook", "encrypted-signing-secret", "Test");
             var evt = Event.Create(project.ProjectId, "order.created", "{ \"reference\": \"caf\u00e9\", \"amount\": 10.00 }");
             Delivery = Delivery.Create(evt.EventId, endpoint.EndpointId);
@@ -257,8 +308,9 @@ public class DeliveryProcessorTests
 
     // An in-memory boundary stub: repository concurrency and persisted lease fencing
     // belong in relational integration tests, not this processor lifecycle suite.
-    private sealed class StubRepository(Delivery? delivery) : IDeliveryRepository
+    private sealed class StubRepository(Delivery? delivery) : IDeliveryRepository, IDeliveryInspectionRepository
     {
+        private Delivery? _replay;
         public int SaveCalls { get; private set; }
         public bool SaveAccepted { get; set; } = true;
         public Guid? LastIssuedLease { get; private set; }
@@ -267,26 +319,28 @@ public class DeliveryProcessorTests
         public TimeSpan? LastLeaseDuration { get; private set; }
 
         public Task<Delivery?> ClaimAsync(Guid deliveryId, DateTime now, TimeSpan leaseDuration, CancellationToken ct = default) =>
-            delivery?.DeliveryId == deliveryId
-                ? ClaimNextAsync(now, leaseDuration, ct)
-                : Task.FromResult<Delivery?>(null);
+            Claim(_replay?.DeliveryId == deliveryId ? _replay :
+                delivery?.DeliveryId == deliveryId ? delivery : null, now, leaseDuration, ct);
 
-        public Task<Delivery?> ClaimNextAsync(DateTime now, TimeSpan leaseDuration, CancellationToken ct = default)
+        public Task<Delivery?> ClaimNextAsync(DateTime now, TimeSpan leaseDuration, CancellationToken ct = default) =>
+            Claim(delivery, now, leaseDuration, ct);
+
+        private Task<Delivery?> Claim(Delivery? candidate, DateTime now, TimeSpan leaseDuration, CancellationToken ct)
         {
             ct.ThrowIfCancellationRequested();
             LastClaimAt = now;
             LastLeaseDuration = leaseDuration;
-            var isDue = delivery is not null && (delivery.Status == DeliveryStatus.Queued ||
-                (delivery.Status == DeliveryStatus.RetryScheduled && delivery.NextRetryAt <= now) ||
-                (delivery.Status == DeliveryStatus.Processing && delivery.LeaseExpiresAt <= now));
+            var isDue = candidate is not null && (candidate.Status == DeliveryStatus.Queued ||
+                (candidate.Status == DeliveryStatus.RetryScheduled && candidate.NextRetryAt <= now) ||
+                (candidate.Status == DeliveryStatus.Processing && candidate.LeaseExpiresAt <= now));
             if (!isDue)
                 return Task.FromResult<Delivery?>(null);
 
             LastIssuedLease = Guid.NewGuid();
-            Set(delivery!, nameof(Delivery.Status), DeliveryStatus.Processing);
-            Set(delivery!, nameof(Delivery.LeaseToken), LastIssuedLease);
-            Set(delivery!, nameof(Delivery.LeaseExpiresAt), now.Add(leaseDuration));
-            return Task.FromResult(delivery);
+            Set(candidate!, nameof(Delivery.Status), DeliveryStatus.Processing);
+            Set(candidate!, nameof(Delivery.LeaseToken), LastIssuedLease);
+            Set(candidate!, nameof(Delivery.LeaseExpiresAt), now.Add(leaseDuration));
+            return Task.FromResult(candidate);
         }
 
         public Task<bool> SaveClaimedAsync(Delivery claimedDelivery, Guid leaseToken, CancellationToken ct = default)
@@ -296,6 +350,23 @@ public class DeliveryProcessorTests
             LastSavedLease = leaseToken;
             return Task.FromResult(SaveAccepted);
         }
+
+        public Task<Delivery?> GetAsync(Guid projectId, Guid deliveryId, CancellationToken ct) =>
+            Task.FromResult(_replay?.DeliveryId == deliveryId ? _replay : delivery);
+
+        public Task AddAsync(Delivery replay, CancellationToken ct)
+        {
+            Set(replay, nameof(Delivery.Event), delivery!.Event);
+            Set(replay, nameof(Delivery.Endpoint), delivery.Endpoint);
+            _replay = replay;
+            return Task.CompletedTask;
+        }
+
+        public Task<DeliveryPage<DeliverySummary>> ListAsync(Guid projectId, DeliveryQuery query, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<DeliveryPage<DeliveryAttemptOutput>> AttemptsAsync(Guid deliveryId, int page, int pageSize, CancellationToken ct) =>
+            throw new NotSupportedException();
     }
 
     private sealed class StubSender : IWebhookSender

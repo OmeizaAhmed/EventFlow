@@ -16,12 +16,14 @@ namespace EventFlow.Application.Services
         private readonly IEndpointRepository _endpointRepository;
         private readonly IProjectRepository _projectRepository;
         private readonly ISigningKeyService _signingKeyService;
+        private readonly IWebhookDestinationPolicy _destinations;
         private readonly ILogger<EndpointService> _logger;
 
-        public EndpointService(IEndpointRepository endpointRepository, ISigningKeyService signingKeyService, IProjectRepository projectRepository, ILogger<EndpointService>? logger = null)
+        public EndpointService(IEndpointRepository endpointRepository, ISigningKeyService signingKeyService, IProjectRepository projectRepository, IWebhookDestinationPolicy destinations, ILogger<EndpointService>? logger = null)
         {
             _endpointRepository = endpointRepository;
             _signingKeyService = signingKeyService;
+            _destinations = destinations;
             _projectRepository = projectRepository; 
             _logger = logger ?? NullLogger<EndpointService>.Instance;
         }
@@ -32,6 +34,7 @@ namespace EventFlow.Application.Services
             {
                 throw new ForbiddenException("User does not have permission to create an endpoint for this project.");
             }
+            _destinations.ValidateUrl(input.Url);
             var signingSecret = _signingKeyService.GenerateSigningKey();
             var encryptedSecret = _signingKeyService.Encrypt(signingSecret);
 
@@ -100,6 +103,7 @@ namespace EventFlow.Application.Services
             {
                 throw new NotFoundException("Endpoint", input.EndpointId);
             }
+            _destinations.ValidateUrl(string.IsNullOrWhiteSpace(input.Url) ? endpoint.Url : input.Url);
             endpoint.Update(input.Url, input.Description);
             await _endpointRepository.UpdateEndpointAsync(endpoint);
             await _endpointRepository.SaveChangesAsync();

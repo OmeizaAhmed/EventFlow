@@ -141,6 +141,36 @@ Graceful shutdown cancels active requests; unfinished leases expire for recovery
 Multiple hosts must use synchronized clocks and share access to the same signing
 key protection material. The current DPAPI configuration remains Windows-specific.
 
+### Webhook destination policy
+
+Endpoint URLs must be absolute HTTPS URLs in every environment. Create and
+update requests return HTTP 422 for invalid URLs, embedded credentials, and
+clearly prohibited destinations. DNS is checked when a connection opens. If any
+returned address is prohibited, the sender records a permanent failure and the
+worker moves the delivery to `DeadLetter`. DNS and connection errors still use
+the retry schedule. The same checks apply to existing endpoints, queued work,
+and replays. Update legacy endpoints to use a permitted public HTTPS receiver
+before replaying affected deliveries.
+Receivers must supply any required TLS intermediates because the webhook client
+disables certificate downloads outside its protected connection path.
+
+Configure deployment-specific restrictions on every API and worker instance
+under `WebhookSender`:
+
+| Setting | Values |
+| --- | --- |
+| `BlockedNetworks` | Additional IPv4 and IPv6 CIDRs, including public-looking address space used internally. Enter IPv4-mapped ranges as IPv4 CIDRs. |
+| `BlockedHostSuffixes` | ASCII DNS names without leading or trailing dots. Each entry matches the name and its subdomains. |
+
+Enforce outbound rules at the worker's network boundary for both IPv4 and IPv6.
+Block routes to internal services, management networks, and cloud metadata,
+including provider-specific addresses and any NAT or translation routes that
+reach those destinations. Restrict DNS to approved resolvers and limit webhook
+egress to the external TCP ports your deployment needs. Scope these rules to
+webhook traffic or the delivery workers so separately required database and
+mail traffic can use their own rules. If you collect HTTP traces, keep query
+strings and credential-bearing headers redacted there as well.
+
 ### Delivery inspection and replay API
 
 These endpoints require a user JWT and an active project membership. API keys

@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\EventFlow.Application\EventFlow.Application.csproj" />
     <ProjectReference Include="..\EventFlow.Domain\EventFlow.Domain.csproj" />
+    <InternalsVisibleTo Include="EventFlow.Tests" />
   </ItemGroup>
 
   <ItemGroup>

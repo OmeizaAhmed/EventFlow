@@ -4,6 +4,8 @@ using EventFlow.Application.Services;
 using EventFlow.Domain.Entities;
 using EventFlow.Domain.Enums;
 using EventFlow.Domain.Exceptions;
+using EventFlow.Infrastructure.Services;
+using Microsoft.Extensions.Options;
 
 namespace EventFlow.Tests;
 
@@ -21,7 +23,8 @@ public sealed class EndpointServiceTests
     {
         _projects.Projects.Add(_project.Project);
         _projects.Memberships.Add(_project.Membership);
-        _service = new EndpointService(_endpoints, _keys, _projects);
+        _service = new EndpointService(_endpoints, _keys, _projects,
+            new WebhookDestinationPolicy(Options.Create(new WebhookSenderOptions())));
     }
 
     [Theory]

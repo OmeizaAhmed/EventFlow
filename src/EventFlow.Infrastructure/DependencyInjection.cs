@@ -20,6 +20,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using System.Net;
 using System.Security.Claims;
 
 namespace EventFlow.Infrastructure;
@@ -83,6 +84,10 @@ public static class DependencyInjection
                 "WebhookSender:Timeout must be positive and within the supported timer range.")
             .Validate(options => options.MaxResponseBodyBytes >= 0,
                 "WebhookSender:MaxResponseBodyBytes must be non-negative.")
+            .Validate(options => options.BlockedNetworks.All(WebhookDestinationPolicy.IsBlockedNetworkSettingValid),
+                "WebhookSender:BlockedNetworks must contain IPv4 or IPv6 CIDRs. Use IPv4 CIDRs for mapped addresses.")
+            .Validate(options => options.BlockedHostSuffixes.All(WebhookDestinationPolicy.IsDnsName),
+                "WebhookSender:BlockedHostSuffixes must contain ASCII DNS names without leading or trailing dots.")
             .Validate(options =>
             {
                 using var request = new HttpRequestMessage();
@@ -90,14 +95,15 @@ public static class DependencyInjection
                     request.Headers.UserAgent.TryParseAdd(options.UserAgent);
             }, "WebhookSender:UserAgent must be a valid, non-empty User-Agent header.")
             .ValidateOnStart();
+        services.AddSingleton<WebhookDestinationPolicy>();
+        services.AddSingleton<IWebhookDestinationPolicy>(provider => provider.GetRequiredService<WebhookDestinationPolicy>());
+        services.TryAddSingleton<WebhookDnsResolver>((host, ct) => Dns.GetHostAddressesAsync(host, ct));
+        services.TryAddSingleton<WebhookSocketConnector>(WebhookTransport.OpenSocketAsync);
+        services.AddSingleton<WebhookTransport>();
         services.AddHttpClient<IWebhookSender, WebhookSender>(client =>
             client.Timeout = Timeout.InfiniteTimeSpan)
-            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
-            {
-                AllowAutoRedirect = false,
-                UseCookies = false,
-                PooledConnectionLifetime = TimeSpan.FromMinutes(5)
-            });
+            .ConfigurePrimaryHttpMessageHandler(provider => provider.GetRequiredService<WebhookTransport>().CreateHandler())
+            .RemoveAllLoggers();
 
         services.AddOptions<DeliveryProcessingOptions>()
             .Bind(configuration.GetSection(DeliveryProcessingOptions.SectionName))

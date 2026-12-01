@@ -7,6 +7,7 @@ using System.Globalization;
 using System.Text;
 using EventFlow.Application.Interfaces;
 using EventFlow.Application.DTOs;
+using EventFlow.Domain.Exceptions;
 
 namespace EventFlow.Infrastructure.Services;
 
@@ -15,6 +16,7 @@ public sealed class WebhookSender : IWebhookSender
 {
     private readonly HttpClient _http;
     private readonly IWebhookSignatureGenerator _signer;
+    private readonly IWebhookDestinationPolicy _destinations;
     private readonly WebhookSenderOptions _options;
     private readonly TimeProvider _time;
     private readonly ILogger<WebhookSender> _logger;
@@ -22,12 +24,14 @@ public sealed class WebhookSender : IWebhookSender
     public WebhookSender(
         HttpClient http,
         IWebhookSignatureGenerator signer,
+        IWebhookDestinationPolicy destinations,
         IOptions<WebhookSenderOptions> options,
         TimeProvider time,
         ILogger<WebhookSender> logger)
     {
         _http = http;
         _signer = signer;
+        _destinations = destinations;
         _options = options.Value;
         _time = time;
         _logger = logger;
@@ -42,11 +46,16 @@ public sealed class WebhookSender : IWebhookSender
         var started = Stopwatch.GetTimestamp();
         TimeSpan Elapsed() => Stopwatch.GetElapsedTime(started);
 
-        if (!Uri.TryCreate(request.Url, UriKind.Absolute, out var uri) ||
-            (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
+        Uri uri;
+        try
         {
+            uri = _destinations.ValidateUrl(request.Url);
+        }
+        catch (ValidationException ex)
+        {
+            _logger.LogWarning("Webhook delivery {DeliveryId} rejected by the destination policy", request.DeliveryId);
             return new WebhookSendResult(WebhookSendOutcome.PermanentFailure, null, null,
-                "Endpoint URL is not a valid http(s) URL.", Elapsed(), attemptedAt, null);
+                ex.Message, Elapsed(), attemptedAt, null);
         }
 
         ArgumentNullException.ThrowIfNull(request.Payload);
@@ -59,6 +68,9 @@ public sealed class WebhookSender : IWebhookSender
 
         using var message = new HttpRequestMessage(HttpMethod.Post, uri)
         {
+            // Keep delivery on the TCP connection callback even if client defaults change.
+            Version = HttpVersion.Version11,
+            VersionPolicy = HttpVersionPolicy.RequestVersionExact,
             Content = new StringContent(request.Payload, Encoding.UTF8, "application/json")
         };
         message.Headers.UserAgent.ParseAdd(_options.UserAgent);
@@ -102,22 +114,29 @@ public sealed class WebhookSender : IWebhookSender
             return new WebhookSendResult(WebhookSendOutcome.RetryableFailure, null, null,
                 $"Request timed out after {_options.Timeout.TotalSeconds:0.#}s.", Elapsed(), attemptedAt, null);
         }
+        catch (HttpRequestException ex) when (ex.InnerException is WebhookDestinationRejectedException)
+        {
+            ct.ThrowIfCancellationRequested();
+            _logger.LogWarning("Webhook delivery {DeliveryId} to {Host} rejected by the destination policy",
+                request.DeliveryId, uri.IdnHost);
+            return new WebhookSendResult(WebhookSendOutcome.PermanentFailure, null, null,
+                ex.InnerException.Message, Elapsed(), attemptedAt, null);
+        }
         catch (HttpRequestException ex)
         {
             ct.ThrowIfCancellationRequested();
-            // DNS failure, connection refused, TLS error, etc.
-            _logger.LogWarning(ex, "Webhook delivery {DeliveryId} to {Host} failed to connect",
-                request.DeliveryId, uri.Host);
+            _logger.LogWarning("Webhook delivery {DeliveryId} to {Host} failed ({RequestError})",
+                request.DeliveryId, uri.IdnHost, ex.HttpRequestError);
             return new WebhookSendResult(WebhookSendOutcome.RetryableFailure, null, null,
-                $"Connection error: {ex.Message}", Elapsed(), attemptedAt, null);
+                "Connection to the webhook endpoint failed.", Elapsed(), attemptedAt, null);
         }
-        catch (IOException ex)
+        catch (IOException)
         {
             ct.ThrowIfCancellationRequested();
-            _logger.LogWarning(ex, "Webhook delivery {DeliveryId} to {Host} failed while reading the response",
-                request.DeliveryId, uri.Host);
+            _logger.LogWarning("Webhook delivery {DeliveryId} to {Host} failed while reading the response",
+                request.DeliveryId, uri.IdnHost);
             return new WebhookSendResult(WebhookSendOutcome.RetryableFailure, null, null,
-                $"Response read error: {ex.Message}", Elapsed(), attemptedAt, null);
+                "Reading the webhook endpoint response failed.", Elapsed(), attemptedAt, null);
         }
     }
 

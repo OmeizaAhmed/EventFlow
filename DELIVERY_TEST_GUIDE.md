@@ -1,14 +1,14 @@
 # Testing webhook delivery in EventFlow
 
 Run the automated suite for a quick check, or follow the manual walkthrough to
-watch the API send real HTTPS requests to a local receiver.
+watch the API send real requests through a public HTTPS test receiver.
 
 ## Run the automated tests
 
 From the EventFlow repository root, run this command with the .NET 10 SDK.
 
 ```powershell
-dotnet test EventFlow.slnx --filter "FullyQualifiedName~DeliveryProcessorTests|FullyQualifiedName~DeliveryProcessingTests|FullyQualifiedName~ProjectApiTests.Deliveries_"
+dotnet test EventFlow.slnx --filter "FullyQualifiedName~WebhookTransportTests|FullyQualifiedName~DeliveryProcessorTests|FullyQualifiedName~DeliveryProcessingTests|FullyQualifiedName~ProjectApiTests.Deliveries_"
 ```
 
 The suite covers signed sends, retries, dead-lettering, lease recovery,
@@ -88,7 +88,9 @@ app.Run();
 ```
 
 Start the receiver and leave it running. This walkthrough assumes both apps
-run on the same computer outside containers.
+run on the same computer outside containers. Expose only this test receiver
+through a public HTTPS forwarding endpoint you control. Its certificate must be
+trusted by the EventFlow process. Use a temporary endpoint and test payloads.
 
 ```powershell
 dotnet run --no-launch-profile -- --urls https://localhost:7443
@@ -101,6 +103,7 @@ fresh account and project keep the delivery list isolated for this run.
 
 ```powershell
 $api = 'https://localhost:7056/api'
+$receiverBaseUrl = Read-Host 'Public HTTPS forwarding URL for the test receiver'
 $receiverStatus = Join-Path $PWD 'status.txt'
 $email = 'delivery-' + [guid]::NewGuid().ToString('N') + '@example.com'
 $password = 'Local-test-9!' + [guid]::NewGuid().ToString('N')
@@ -122,7 +125,7 @@ $project = Post-Json "$api/projects" @{ name = 'Delivery test' } $userHeaders
 $projectUrl = "$api/projects/$($project.projectId)"
 $apiKey = Post-Json "$projectUrl/apikeys" @{ isLive = $true } $userHeaders
 $endpoint = Post-Json "$projectUrl/endpoints" @{
-    url = 'https://localhost:7443/webhooks'
+    url = "$($receiverBaseUrl.TrimEnd('/'))/webhooks"
     description = 'Local delivery receiver'
 } $userHeaders
 Post-Json "$projectUrl/endpoints/$($endpoint.endpointId)/subscriptions" @{
@@ -247,4 +250,4 @@ Expect five attempts returning `503`, followed by `DeadLetter`.
 | Publish returns `401` or `403` | Check that the API key is live and belongs to the project in the URL. |
 | Publish succeeds and the list stays empty | Check that the endpoint is active, the `order.created` subscription exists, and you are filtering by the correct endpoint. |
 | The delivery stays `Queued` | Check that the API started the Hangfire server and both the project and endpoint are active. |
-| Attempts show a network or TLS error | Check that the receiver is listening at `https://localhost:7443` and the API process trusts the development certificate. |
+| Attempts show a network or TLS error | Check that the public forwarding endpoint can reach the local receiver and the API process trusts the public endpoint certificate. |

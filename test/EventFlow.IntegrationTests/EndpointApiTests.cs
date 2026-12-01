@@ -170,12 +170,16 @@ public sealed partial class ProjectApiTests
     }
 
     [Theory]
-    [InlineData("create", "http://example.test/hook")]
-    [InlineData("create", "relative/path")]
-    [InlineData("create", " ")]
-    [InlineData("update", "http://example.test/hook")]
-    [InlineData("update", "relative/path")]
-    public async Task EndpointWrite_InvalidUrl_ReturnsValidationErrorWithoutChangingData(string operation, string url)
+    [InlineData("create", "http://example.test/hook", "Webhook endpoint URL must be a valid absolute HTTPS URL.")]
+    [InlineData("create", "relative/path", "Webhook endpoint URL must be a valid absolute HTTPS URL.")]
+    [InlineData("create", " ", "Webhook endpoint URL must be a valid absolute HTTPS URL.")]
+    [InlineData("update", "http://example.test/hook", "Webhook endpoint URL must be a valid absolute HTTPS URL.")]
+    [InlineData("update", "relative/path", "Webhook endpoint URL must be a valid absolute HTTPS URL.")]
+    [InlineData("create", "https://user:secret@example.test/hook", "Webhook endpoint URL must not contain credentials.")]
+    [InlineData("update", "https://@example.test/hook", "Webhook endpoint URL must not contain credentials.")]
+    [InlineData("create", "https://localhost./hook", "Webhook endpoint must use a permitted public destination.")]
+    [InlineData("update", "https://[::ffff:127.0.0.1]/hook", "Webhook endpoint must use a permitted public destination.")]
+    public async Task EndpointWrite_InvalidUrl_ReturnsValidationErrorWithoutChangingData(string operation, string url, string error)
     {
         var owner = await RegisterAndLoginAsync();
         var project = await CreateProjectAsync(owner.Client);
@@ -184,7 +188,7 @@ public sealed partial class ProjectApiTests
         using var response = operation == "create"
             ? await owner.Client.PostAsJsonAsync(EndpointPath(project.ProjectId), body)
             : await owner.Client.PutAsJsonAsync($"{EndpointPath(project.ProjectId)}/{endpoint.EndpointId}", body);
-        await AssertErrorAsync(HttpStatusCode.UnprocessableEntity, response, "Webhook endpoint URL must be a valid HTTPS URL");
+        await AssertErrorAsync(HttpStatusCode.UnprocessableEntity, response, error);
         await AssertEndpointUnchangedAsync(endpoint);
     }
 

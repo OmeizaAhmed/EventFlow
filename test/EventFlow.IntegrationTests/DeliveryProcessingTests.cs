@@ -73,6 +73,7 @@ public sealed class DeliveryProcessingTests : IAsyncLifetime
             services.AddScoped<IWebhookSender>(provider => new WebhookSender(
                 _webhookClient,
                 provider.GetRequiredService<IWebhookSignatureGenerator>(),
+                provider.GetRequiredService<IWebhookDestinationPolicy>(),
                 provider.GetRequiredService<IOptions<WebhookSenderOptions>>(),
                 _time,
                 provider.GetRequiredService<ILogger<WebhookSender>>()));

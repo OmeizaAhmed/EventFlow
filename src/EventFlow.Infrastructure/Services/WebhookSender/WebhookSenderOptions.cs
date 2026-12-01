@@ -11,5 +11,9 @@ namespace EventFlow.Infrastructure.Services
         public int MaxResponseBodyBytes { get; set; } = 4096;
 
         public string UserAgent { get; set; } = "EventFlow-Webhooks/1.0";
+
+        public string[] BlockedNetworks { get; set; } = [];
+
+        public string[] BlockedHostSuffixes { get; set; } = [];
     }
 }

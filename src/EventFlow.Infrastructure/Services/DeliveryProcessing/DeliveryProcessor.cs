@@ -74,7 +74,8 @@ public sealed class DeliveryProcessor(
         }
         catch (Exception exception)
         {
-            logger.LogError(exception, "Delivery {DeliveryId} processing failed", delivery.DeliveryId);
+            logger.LogError("Delivery {DeliveryId} processing failed ({ExceptionType})",
+                delivery.DeliveryId, exception.GetType().Name);
             result = new WebhookSendResult(
                 WebhookSendOutcome.RetryableFailure, null, null,
                 "Delivery processing failed before an outcome could be recorded.",

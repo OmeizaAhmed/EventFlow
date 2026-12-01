@@ -22,8 +22,7 @@ public class WebhookEndpoint
 
     internal static WebhookEndpoint Create(Guid projectId, string url, SigningSecret signingSecret, string description)
     {
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var parsed) || parsed.Scheme != "https")
-            throw new ValidationException("Webhook endpoint URL must be a valid HTTPS URL");
+        ParseUrl(url);
 
         return new WebhookEndpoint
         {
@@ -35,6 +34,30 @@ public class WebhookEndpoint
             IsActive = true,
             CreatedAt = DateTime.UtcNow
         };
+    }
+
+    public static Uri ParseUrl(string url)
+    {
+        const string scheme = "https://";
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var parsed) ||
+            !url.StartsWith(scheme, StringComparison.OrdinalIgnoreCase) ||
+            !parsed.IsWellFormedOriginalString() ||
+            parsed.HostNameType is not (UriHostNameType.Dns or UriHostNameType.IPv4 or UriHostNameType.IPv6) ||
+            parsed.Port is <= 0)
+        {
+            throw new ValidationException("Webhook endpoint URL must be a valid absolute HTTPS URL.");
+        }
+
+        var authority = url.AsSpan(scheme.Length);
+        var authorityEnd = authority.IndexOfAny('/', '?', '#');
+        if (authorityEnd >= 0)
+            authority = authority[..authorityEnd];
+        if (authority.Contains('@'))
+            throw new ValidationException("Webhook endpoint URL must not contain credentials.");
+        if (authority.Contains('%'))
+            throw new ValidationException("Webhook endpoint URL must not contain an escaped host or an IPv6 zone identifier.");
+
+        return parsed;
     }
 
     public EventSubscription Subscribe(string eventType)
@@ -75,8 +98,7 @@ public class WebhookEndpoint
     {
         if (!string.IsNullOrWhiteSpace(url))
         {
-            if (!Uri.TryCreate(url, UriKind.Absolute, out var parsed) || parsed.Scheme != "https")
-                throw new ValidationException("Webhook endpoint URL must be a valid HTTPS URL");
+            ParseUrl(url);
             Url = url;
         }
         if (!string.IsNullOrWhiteSpace(description))

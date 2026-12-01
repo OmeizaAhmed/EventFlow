@@ -151,6 +151,9 @@ public class WebhookSenderTests
     [InlineData("Timeout", "00:00:00")]
     [InlineData("MaxResponseBodyBytes", "-1")]
     [InlineData("UserAgent", "invalid\r\nheader")]
+    [InlineData("BlockedNetworks:0", "not-a-cidr")]
+    [InlineData("BlockedNetworks:0", "::ffff:8.8.8.0/120")]
+    [InlineData("BlockedHostSuffixes:0", "*.intranet.example")]
     public void Registration_RejectsInvalidConfiguration(string key, string value)
     {
         var config = new ConfigurationBuilder().AddInMemoryCollection(
@@ -161,7 +164,8 @@ public class WebhookSenderTests
     }
 
     private static WebhookSender Sender(HttpClient client, WebhookSenderOptions? options = null, TimeProvider? time = null) =>
-        new(client, new WebhookSignatureGenerator(), Options.Create(options ?? new()), time ?? TimeProvider.System,
+        new(client, new WebhookSignatureGenerator(), new WebhookDestinationPolicy(Options.Create(options ?? new())),
+            Options.Create(options ?? new()), time ?? TimeProvider.System,
             NullLogger<WebhookSender>.Instance);
 
     private static HttpClient Client(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> send) =>
