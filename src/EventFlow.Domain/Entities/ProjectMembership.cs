@@ -31,7 +31,7 @@ public class ProjectMembership
         {
             ProjectMembershipId = Guid.NewGuid(),
             UserId = userId,
-            ProjectId = projectId,
+            ProjectId = projectId,            
             Role = ProjectMembershipRole.Owner,
             IsActive = true,
             CreatedAt = DateTime.UtcNow,

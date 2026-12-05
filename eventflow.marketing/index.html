@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Publish events, send signed webhooks, and trace every delivery attempt with EventFlow.">
+  <meta name="theme-color" content="#101215">
+  <title>EventFlow — Webhook delivery you can trace</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <svg class="symbol-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-wave" viewBox="0 0 24 24"><path d="M2 12h5l3.4-7 3.4 14 3.2-7H22"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m8 9 3 3-3 3m6 0h3"/></symbol>
+    <symbol id="i-route" viewBox="0 0 24 24"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="16" y="3" width="5" height="5" rx="1"/><rect x="16" y="16" width="5" height="5" rx="1"/><path d="M5.5 8v8a2.5 2.5 0 0 0 2.5 2.5h8m-10.5-13H16"/></symbol>
+    <symbol id="i-replay" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.5 7.2M3 5v6h6"/><path d="M12 8v4l3 2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3h.01"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-package" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Zm0 9 8-4.5M12 12 4 7.5M12 12v9m4-15.75-8 4.5"/></symbol>
+    <symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18m-14 5h3"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"/></symbol>
+  </svg>
+  <header class="site-header">
+    <div class="wrap header-content">
+      <a class="wordmark" href="#" aria-label="EventFlow home"><span class="mark"><svg aria-hidden="true"><use href="#i-wave"></use></svg></span>EventFlow</a>
+      <nav aria-label="Main navigation">
+        <a href="#workflow">Workflow</a>
+        <a href="#use-cases">Use cases</a>
+        <a href="#api">API example</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero-layout">
+        <div class="hero-copy">
+          <h1 id="hero-title">Send one event to every subscribed endpoint</h1>
+          <p>EventFlow signs each webhook and retries temporary failures independently. If an endpoint still fails, inspect the response and replay that delivery when the endpoint recovers.</p>
+          <div class="actions"><button class="button button-primary" id="try-replay" type="button" aria-controls="event-detail">Try sample replay</button><a class="button button-outline" href="#api">See the API example</a></div>
+        </div>
+        <figure class="route-card">
+          <figcaption><strong>One event, three deliveries</strong><span class="meta">Sample data</span></figcaption>
+<div class="route-diagram">
+  <div class="route-source"><span class="route-node-icon"><svg aria-hidden="true"><use href="#i-terminal"></use></svg></span><div><span class="meta">Source app</span><strong>Checkout</strong><code>order.created</code></div></div>
+  <div class="route-wire" aria-hidden="true"></div>
+  <div class="route-hub"><span class="route-node-icon"><svg aria-hidden="true"><use href="#i-wave"></use></svg></span><strong>EventFlow</strong></div>
+  <ul class="route-endpoints" aria-label="Subscribed endpoints">
+    <li><div class="route-target"><strong>Fulfillment</strong><span class="status good"><svg aria-hidden="true"><use href="#i-check"></use></svg>Delivered <code>200</code></span></div></li>
+    <li><div class="route-target"><strong>Inventory</strong><span class="status bad"><svg aria-hidden="true"><use href="#i-alert"></use></svg>Failed <code>503</code></span></div></li>
+    <li><div class="route-target"><strong>Customer Notifications</strong><span class="status good"><svg aria-hidden="true"><use href="#i-check"></use></svg>Delivered <code>204</code></span></div></li>
+  </ul>
+</div>
+          <p class="route-note"><svg aria-hidden="true"><use href="#i-alert"></use></svg><span>Inventory returned <code>503</code> after retries. The other endpoints received the event.</span></p>
+        </figure>
+      </div>
+    </section>
+    <section class="section wrap" id="delivery-details" aria-labelledby="delivery-title">
+      <div class="section-title"><h2 id="delivery-title">Delivery inspector</h2><p id="inspector-cue">Inspect the three deliveries from the sample order.</p></div>
+      <div class="inspector preview">
+        <div class="delivery-list">
+          <div class="panel-bar"><strong>Order #123 deliveries</strong><span class="meta">Sample data</span></div>
+          <div class="event-list" role="group" aria-label="Sample deliveries" aria-describedby="inspector-cue">
+              <button type="button" class="event" data-delivery="fulfillment" aria-pressed="false" aria-controls="event-detail"><span class="event-copy"><code>order.created</code><small>Fulfillment</small></span><span class="status good"><svg aria-hidden="true"><use href="#i-check"></use></svg>Delivered</span></button>
+              <button type="button" class="event" data-delivery="inventory" aria-pressed="true" aria-controls="event-detail"><span class="event-copy"><code>order.created</code><small>Inventory</small></span><span class="status bad"><svg aria-hidden="true"><use href="#i-alert"></use></svg>Dead letter</span></button>
+              <button type="button" class="event" data-delivery="notifications" aria-pressed="false" aria-controls="event-detail"><span class="event-copy"><code>order.created</code><small>Customer Notifications</small></span><span class="status good"><svg aria-hidden="true"><use href="#i-check"></use></svg>Delivered</span></button>
+          </div>
+        </div>
+        <div class="event-detail" id="event-detail">
+          <div class="panel-bar"><strong>Delivery details</strong><code id="delivery-id">DLV-ORD-123-02</code></div>
+          <div class="detail-body">
+            <div class="detail-endpoint"><h3 id="attempt-endpoint" tabindex="-1">Inventory</h3><code id="attempt-url">https://inventory.example.test/events</code></div>
+            <p class="meta" id="replay-source" hidden>Replay of <code></code></p>
+            <div class="attempt"><div class="attempt-copy" aria-live="polite" aria-atomic="true"><span class="meta" id="attempt-label">Latest attempt</span><strong id="attempt-result" data-tone="bad"><code>503</code> Service Unavailable</strong><small id="attempt-note">Attempt 5 · 440 ms</small></div>
+              <button type="button" class="button button-small replay" id="replay"><svg aria-hidden="true"><use href="#i-replay"></use></svg>Replay this delivery</button></div>
+            <p id="replay-notice" role="status"></p>
+            <div id="attempt-history"><table class="delivery-attempts">
+              <caption>Last three attempts</caption>
+              <thead><tr><th scope="col">Attempt</th><th scope="col">HTTP response</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">3 <span>· 294 ms</span></th><td><span class="delivery-code">503</span> Service Unavailable</td></tr>
+                <tr><th scope="row">4 <span>· 367 ms</span></th><td><span class="delivery-code">429</span> Too Many Requests</td></tr>
+                <tr><th scope="row">5 <span>· 440 ms</span></th><td><span class="delivery-code">503</span> Service Unavailable</td></tr>
+              </tbody>
+            </table></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="section-band" id="workflow">
+      <div class="wrap section">
+        <div class="section-title"><h2>From publish to delivery</h2></div>
+        <ol class="workflow-steps">
+          <li><svg aria-hidden="true"><use href="#i-terminal"></use></svg><h3>Publish an event</h3><p>Send JSON with a project API key. Reuse an idempotency key when retrying the same publish request.</p></li>
+          <li><svg aria-hidden="true"><use href="#i-route"></use></svg><h3>Route to subscribers</h3><p>Subscribe HTTPS endpoints to event types. Each endpoint receives its own signed webhook.</p></li>
+          <li><svg aria-hidden="true"><use href="#i-replay"></use></svg><h3>Inspect and replay</h3><p>Review each endpoint’s response and attempt history. Replay an eligible delivery after its endpoint recovers.</p></li>
+        </ol>
+      </div>
+    </section>
+    <section class="section wrap" id="use-cases" aria-labelledby="use-cases-title">
+      <div class="section-title"><h2 id="use-cases-title">Use cases</h2><p>See what each subscribed endpoint does when an event arrives.</p></div>
+      <div class="scenario-layout">
+        <div class="scenario-selector" role="group" aria-label="Choose a use case">
+          <button type="button" data-scenario="0" aria-pressed="true" aria-controls="scenario-diagram">New orders</button>
+          <button type="button" data-scenario="1" aria-pressed="false" aria-controls="scenario-diagram">Failed payments</button>
+          <button type="button" data-scenario="2" aria-pressed="false" aria-controls="scenario-diagram">Stock updates</button>
+          <button type="button" data-scenario="3" aria-pressed="false" aria-controls="scenario-diagram">New users</button>
+          <button type="button" data-scenario="4" aria-pressed="false" aria-controls="scenario-diagram">Support tickets</button>
+        </div>
+        <div class="route-card scenario-diagram" id="scenario-diagram" role="region" aria-label="New orders flow">
+          <div class="route-diagram">
+            <div class="route-source"><span class="route-node-icon"><svg aria-hidden="true"><use href="#i-terminal"></use></svg></span><div><span class="meta">Source app</span><strong>Checkout</strong><code>order.created</code></div></div>
+            <div class="route-wire" aria-hidden="true"></div>
+            <div class="route-hub"><span class="route-node-icon"><svg aria-hidden="true"><use href="#i-wave"></use></svg></span><div><strong>EventFlow</strong><span class="meta scenario-ready">Delivery queue</span></div></div>
+            <ul class="route-endpoints" aria-label="Subscribed endpoints">
+              <li>
+                <div class="route-target">
+                  <strong>Fulfillment</strong><span class="outcome">Packing task added</span>
+                  <div class="scenario-delivery" hidden><span class="scenario-state"></span><ol class="scenario-history" aria-label="HTTP status by attempt"></ol></div>
+                </div>
+              </li>
+              <li>
+                <div class="route-target">
+                  <strong>Inventory</strong><span class="outcome">Ordered items reserved</span>
+                  <div class="scenario-delivery" hidden><span class="scenario-state"></span><ol class="scenario-history" aria-label="HTTP status by attempt"></ol></div>
+                </div>
+              </li>
+              <li>
+                <div class="route-target">
+                  <strong>Customer notifications</strong><span class="outcome">Order confirmation queued</span>
+                  <div class="scenario-delivery" hidden><span class="scenario-state"></span><ol class="scenario-history" aria-label="HTTP status by attempt"></ol></div>
+                </div>
+              </li>
+            </ul>
+          </div>
+          <div class="scenario-queue-footer" hidden>
+            <div class="scenario-queues">
+              <dl class="scenario-counts">
+                <div class="scenario-retries"><dt><svg aria-hidden="true"><use href="#i-clock"></use></svg>Retry queue</dt><dd>0 waiting</dd></div>
+                <div class="scenario-dead"><dt><svg aria-hidden="true"><use href="#i-alert"></use></svg>Dead-letter queue</dt><dd>0 deliveries</dd></div>
+              </dl>
+              <span class="meta">Demo limit: 3 attempts</span>
+            </div>
+            <div class="scenario-progress">
+              <p id="scenario-summary" role="status" aria-atomic="true"></p>
+              <button class="button button-small button-outline" id="scenario-skip" type="button" aria-controls="scenario-diagram" hidden>Skip animation</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="section-band" id="api">
+      <div class="wrap section">
+        <div class="section-title"><h2>Publish an event with the API</h2><p>See the request that starts the sample deliveries for order #123.</p></div>
+        <div class="api-flow">
+          <section class="code-window"><div class="api-card-heading"><h3>Publish request</h3><p>Set <code>BASE_URL</code>, <code>PROJECT_ID</code>, and <code>EVENTFLOW_KEY</code> for your deployment and project.</p></div>
+            <div class="code-bar"><span><svg aria-hidden="true"><use href="#i-terminal"></use></svg>cURL</span><button class="button button-small button-outline" type="button" data-copy="sample-code" aria-label="Copy cURL example"><svg aria-hidden="true"><use href="#i-copy"></use></svg><span>Copy</span></button></div>
+          <pre tabindex="0" aria-label="cURL publish example"><code id="sample-code"><span class="code-command">curl</span> -X POST \
+  "$BASE_URL/api/projects/$PROJECT_ID/events" \
+  -H <span class="code-string">"Authorization: Bearer $EVENTFLOW_KEY"</span> \
+  -H <span class="code-string">'Content-Type: application/json'</span> \
+  -H <span class="code-string">'Idempotency-Key: order-123-created'</span> \
+  --data <span class="code-string">'{
+    "eventType": "order.created",
+    "payload": {"orderId": "123"}
+  }'</span></code></pre>
+          </section>
+          <div class="api-results">
+            <section class="preview api-card-heading"><h3>Publish response</h3><p class="status good"><svg aria-hidden="true"><use href="#i-check"></use></svg><code>202 Accepted</code></p><p>EventFlow queued the event for delivery.</p></section>
+            <section class="preview api-card-heading"><h3>Delivery record <span class="meta">Sample</span></h3><dl class="api-record"><div><dt>Event</dt><dd><code>order.created</code></dd></div><div><dt>Endpoint</dt><dd>Fulfillment</dd></div><div><dt>Latest attempt</dt><dd><span class="status good"><svg aria-hidden="true"><use href="#i-check"></use></svg>Delivered <code>200 OK</code></span></dd></div></dl></section>
+          </div>
+        </div>
+        <details class="receiver">
+          <summary>View language examples<svg aria-hidden="true"><use href="#i-plus"></use></svg></summary>
+          <div class="code-window" id="quickstart" hidden>
+            <div class="quickstart-toolbar">
+              <div class="quickstart-step" role="group" aria-label="Quickstart step">
+                <button type="button" data-step="receive" aria-pressed="true" aria-controls="quickstart-example">Receive</button>
+                <button type="button" data-step="publish" aria-pressed="false" aria-controls="quickstart-example">Publish</button>
+              </div>
+              <label class="language-picker">
+                <span class="language-picker-label">Language</span>
+                <span class="language-select">
+                  <select id="quickstart-language" aria-label="Backend language" aria-controls="quickstart-example">
+                    <option value="node">Node.js</option>
+                    <option value="csharp">C#</option>
+                    <option value="python">Python</option>
+                    <option value="java">Java</option>
+                    <option value="php">PHP</option>
+                    <option value="curl">cURL</option>
+                  </select>
+                </span>
+              </label>
+            </div>
+            <div id="quickstart-example">
+              <div class="code-bar">
+                <span><svg aria-hidden="true"><use href="#i-terminal"></use></svg><span id="quickstart-file"></span></span>
+                <button class="button button-small button-outline" type="button" data-copy="quickstart-code" aria-label="Copy quickstart code"><svg aria-hidden="true"><use href="#i-copy"></use></svg><span>Copy</span></button>
+              </div>
+              <p class="example-prereq" id="receiver-prereq">Register an HTTPS endpoint at <code>/webhooks/eventflow</code>, subscribe it to <code>order.created</code>, and set <code>EVENTFLOW_SIGNING_SECRET</code> to the endpoint’s signing secret. For local testing, forward HTTPS traffic to port 3000.</p>
+              <p class="example-prereq" id="publish-prereq" hidden>Set <code>BASE_URL</code>, <code>PROJECT_ID</code>, and <code>EVENTFLOW_KEY</code> for your deployment and project. Start the receiver before publishing.</p>
+              <p id="quickstart-setup" role="status"></p>
+              <pre tabindex="0" aria-label="Quickstart code"><code id="quickstart-code"></code></pre>
+            </div>
+          </div>
+
+        </details>
+        <span class="sr-only" id="copy-status" role="status"></span>
+      </div>
+    </section>
+    <section class="wrap section faq" id="faq">
+      <div class="section-title"><h2>Questions about delivery</h2></div>
+      <div class="questions">
+        <details><summary>How do receivers verify a webhook?<svg aria-hidden="true"><use href="#i-plus"></use></svg></summary><p>EventFlow signs the timestamp and raw request body with HMAC-SHA256. The receiver can verify the signature using the endpoint’s signing secret.</p></details>
+        <details><summary>What happens if an endpoint is temporarily down?<svg aria-hidden="true"><use href="#i-plus"></use></svg></summary><p>EventFlow retries temporary failures. When attempts are exhausted, the delivery moves to dead letter so your team can inspect the failure.</p></details>
+        <details><summary>What changes when I replay a delivery?<svg aria-hidden="true"><use href="#i-plus"></use></svg></summary><p>A replay creates a new delivery for the same event and endpoint. The original delivery and its attempts stay in your history.</p></details>
+        <details><summary>Can an endpoint receive the same webhook twice?<svg aria-hidden="true"><use href="#i-plus"></use></svg></summary><p>Yes. EventFlow uses at-least-once delivery, so the same delivery can reach your endpoint more than once. Use the <code>EventFlow-Delivery-Id</code> header to recognize repeated attempts for the same delivery and process it once.</p></details>
+      </div>
+    </section>
+    <section class="wrap closing">
+      <div><h2>Run EventFlow locally</h2><p>Set up the API and send an event to your own webhook endpoint.</p></div>
+      <div class="closing-actions">
+        <a class="button button-primary" href="https://github.com/OmeizaAhmed/EventFlow#run-locally">Run locally</a>
+        <a class="button button-outline" href="https://github.com/OmeizaAhmed/EventFlow">View on GitHub</a>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <a class="wordmark" href="#" aria-label="EventFlow home"><span class="mark"><svg aria-hidden="true"><use href="#i-wave"></use></svg></span>EventFlow</a>
+      <div class="footer-links">
+        <a href="#api">API example</a>
+        <a href="https://github.com/OmeizaAhmed/EventFlow#run-locally">Run locally</a>
+        <a href="https://github.com/OmeizaAhmed/EventFlow">View on GitHub</a>
+      </div>
+    </div>
+  </footer>
+  <script type="application/json" id="quickstart-data">
+{
+  "node": {
+    "receive": {
+      "file": "receive.mjs",
+      "setup": "Save as receive.mjs and run node receive.mjs. Use Node.js 22 or newer.",
+      "code": "import { createServer } from 'node:http';\nimport { createHmac, timingSafeEqual } from 'node:crypto';\n\nconst secret = process.env.EVENTFLOW_SIGNING_SECRET;\nif (!secret) throw new Error('Set EVENTFLOW_SIGNING_SECRET');\n\ncreateServer(async (req, res) => {\n  if (req.method !== 'POST' || req.url !== '/webhooks/eventflow') {\n    return res.writeHead(404).end();\n  }\n\n  const header = req.headers['eventflow-signature'];\n  const match = /^t=(\\d+),v1=([a-f0-9]{64})$/i.exec(header ?? '');\n  if (!match) return res.writeHead(401).end();\n\n  const [, timestamp, signature] = match;\n  const now = Math.floor(Date.now() / 1000);\n  if (Math.abs(now - Number(timestamp)) > 300) {\n    return res.writeHead(401).end();\n  }\n\n  const chunks = [];\n  let size = 0;\n  for await (const chunk of req.iterator({ destroyOnReturn: false })) {\n    size += chunk.length;\n    if (size > 1_048_576) {\n      req.resume();\n      return res.writeHead(413).end();\n    }\n    chunks.push(chunk);\n  }\n  const rawBody = Buffer.concat(chunks);\n  const expected = createHmac('sha256', secret)\n    .update(timestamp + '.')\n    .update(rawBody)\n    .digest();\n\n  if (!timingSafeEqual(expected, Buffer.from(signature, 'hex'))) {\n    return res.writeHead(401).end();\n  }\n\n  try {\n    const event = JSON.parse(rawBody.toString('utf8'));\n    console.log('Received webhook', event.orderId);\n    return res.writeHead(204).end();\n  } catch {\n    return res.writeHead(400).end();\n  }\n}).listen(3000, '127.0.0.1');"
+    },
+    "publish": {
+      "file": "publish.mjs",
+      "setup": "Save as publish.mjs and run node publish.mjs. Use a new idempotency key for each new logical event.",
+      "code": "const { BASE_URL, PROJECT_ID, EVENTFLOW_KEY } = process.env;\nif (!BASE_URL || !PROJECT_ID || !EVENTFLOW_KEY) {\n  throw new Error('Set BASE_URL, PROJECT_ID, and EVENTFLOW_KEY');\n}\n\nconst url = new URL(\n  '/api/projects/' + encodeURIComponent(PROJECT_ID) + '/events',\n  BASE_URL\n);\n\nconst response = await fetch(url, {\n  method: 'POST',\n  headers: {\n    Authorization: 'Bearer ' + EVENTFLOW_KEY,\n    'Content-Type': 'application/json',\n    'Idempotency-Key': 'order-123-created'\n  },\n  body: JSON.stringify({\n    eventType: 'order.created',\n    payload: { orderId: '123' }\n  })\n});\n\nif (response.status !== 202) {\n  throw new Error('Publish failed: HTTP ' + response.status);\n}\nconsole.log('Event queued');"
+    }
+  },
+  "csharp": {
+    "receive": {
+      "file": "Program.cs · ASP.NET Core receiver",
+      "setup": "With the .NET 10 SDK, run dotnet new web, replace Program.cs, then run dotnet run.",
+      "code": "using System.Globalization;\nusing System.Security.Cryptography;\nusing System.Text;\nusing System.Text.Json;\nusing System.Text.RegularExpressions;\n\nvar secret = Environment.GetEnvironmentVariable(\"EVENTFLOW_SIGNING_SECRET\")\n    ?? throw new InvalidOperationException(\"Set EVENTFLOW_SIGNING_SECRET\");\n\nvar builder = WebApplication.CreateBuilder(args);\nbuilder.WebHost.ConfigureKestrel(options =>\n    options.Limits.MaxRequestBodySize = 1_048_576);\nvar app = builder.Build();\n\napp.MapPost(\"/webhooks/eventflow\", async (HttpRequest request) =>\n{\n    var header = request.Headers[\"EventFlow-Signature\"].ToString();\n    var match = Regex.Match(header, @\"\\At=(\\d+),v1=([a-fA-F0-9]{64})\\z\");\n    var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();\n    if (!match.Success ||\n        !long.TryParse(match.Groups[1].Value, NumberStyles.None,\n            CultureInfo.InvariantCulture, out var timestamp) ||\n        timestamp \u003c now - 300 || timestamp > now + 300)\n    {\n        return Results.Unauthorized();\n    }\n\n    using var body = new MemoryStream();\n    await request.Body.CopyToAsync(body, request.HttpContext.RequestAborted);\n    var rawBody = body.ToArray();\n\n    using var hash = IncrementalHash.CreateHMAC(\n        HashAlgorithmName.SHA256, Encoding.UTF8.GetBytes(secret));\n    hash.AppendData(Encoding.UTF8.GetBytes(match.Groups[1].Value + \".\"));\n    hash.AppendData(rawBody);\n    var signature = Convert.FromHexString(match.Groups[2].Value);\n    if (!CryptographicOperations.FixedTimeEquals(hash.GetHashAndReset(), signature))\n        return Results.Unauthorized();\n\n    try\n    {\n        using var json = JsonDocument.Parse(rawBody);\n        Console.WriteLine(\"Received a verified webhook\");\n        return Results.NoContent();\n    }\n    catch (JsonException)\n    {\n        return Results.BadRequest();\n    }\n});\n\napp.Run(\"http://127.0.0.1:3000\");"
+    },
+    "publish": {
+      "file": "Program.cs · .NET console publisher",
+      "setup": "With the .NET 10 SDK, run dotnet new console in its own directory, replace Program.cs, then run dotnet run.",
+      "code": "using System.Net;\nusing System.Net.Http.Headers;\nusing System.Net.Http.Json;\n\nstatic string Required(string name) =>\n    Environment.GetEnvironmentVariable(name) is { Length: > 0 } value\n        ? value\n        : throw new InvalidOperationException($\"Set {name}\");\n\nvar projectId = Uri.EscapeDataString(Required(\"PROJECT_ID\"));\nvar url = new Uri(new Uri(Required(\"BASE_URL\")), $\"/api/projects/{projectId}/events\");\n\nusing var client = new HttpClient();\nusing var request = new HttpRequestMessage(HttpMethod.Post, url);\nrequest.Headers.Authorization = new AuthenticationHeaderValue(\"Bearer\", Required(\"EVENTFLOW_KEY\"));\nrequest.Headers.Add(\"Idempotency-Key\", \"order-123-created\");\nrequest.Content = JsonContent.Create(new\n{\n    eventType = \"order.created\",\n    payload = new { orderId = \"123\" }\n});\n\nusing var response = await client.SendAsync(request);\nif (response.StatusCode != HttpStatusCode.Accepted)\n    throw new InvalidOperationException($\"Publish failed: HTTP {(int)response.StatusCode}\");\n\nConsole.WriteLine(\"Event queued\");"
+    }
+  },
+  "python": {
+    "receive": {
+      "file": "receive.py",
+      "setup": "Save as receive.py and run python receive.py. The receiver listens on port 3000.",
+      "code": "import hashlib\nimport hmac\nimport json\nimport os\nimport re\nimport time\nfrom http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\n\nSECRET = os.environ[\"EVENTFLOW_SIGNING_SECRET\"].encode(\"utf-8\")\nMAX_BODY = 1_048_576\nSIGNATURE = re.compile(r\"t=([0-9]{1,19}),v1=([a-fA-F0-9]{64})\")\n\n\nclass Receiver(BaseHTTPRequestHandler):\n    def finish_response(self, status):\n        self.send_response(status)\n        self.end_headers()\n\n    def do_POST(self):\n        if self.path != \"/webhooks/eventflow\":\n            return self.finish_response(404)\n\n        match = SIGNATURE.fullmatch(self.headers.get(\"EventFlow-Signature\", \"\"))\n        if not match:\n            return self.finish_response(401)\n        timestamp, supplied = match.groups()\n        if abs(int(time.time()) - int(timestamp)) > 300:\n            return self.finish_response(401)\n\n        try:\n            size = int(self.headers.get(\"Content-Length\", \"\"))\n        except ValueError:\n            return self.finish_response(400)\n        if size \u003c 0:\n            return self.finish_response(400)\n        if size > MAX_BODY:\n            return self.finish_response(413)\n\n        raw_body = self.rfile.read(size)\n        signed = timestamp.encode(\"ascii\") + b\".\" + raw_body\n        expected = hmac.new(SECRET, signed, hashlib.sha256).hexdigest()\n        if not hmac.compare_digest(expected, supplied.lower()):\n            return self.finish_response(401)\n\n        try:\n            json.loads(raw_body)\n        except ValueError:\n            return self.finish_response(400)\n        print(\"Received a verified webhook\")\n        self.finish_response(204)\n\n\nwith ThreadingHTTPServer((\"127.0.0.1\", 3000), Receiver) as server:\n    server.serve_forever()"
+    },
+    "publish": {
+      "file": "publish.py",
+      "setup": "Save as publish.py and run python publish.py. This example uses only the Python standard library.",
+      "code": "import json\nimport os\nfrom urllib.parse import quote\nfrom urllib.request import Request, urlopen\n\nbase_url = os.environ[\"BASE_URL\"].rstrip(\"/\")\nproject_id = quote(os.environ[\"PROJECT_ID\"], safe=\"\")\napi_key = os.environ[\"EVENTFLOW_KEY\"]\npayload = json.dumps({\n    \"eventType\": \"order.created\",\n    \"payload\": {\"orderId\": \"123\"}\n}).encode(\"utf-8\")\n\nrequest = Request(\n    f\"{base_url}/api/projects/{project_id}/events\",\n    data=payload,\n    headers={\n        \"Authorization\": f\"Bearer {api_key}\",\n        \"Content-Type\": \"application/json\",\n        \"Idempotency-Key\": \"order-123-created\"\n    },\n    method=\"POST\"\n)\n\nwith urlopen(request, timeout=10) as response:\n    if response.status != 202:\n        raise RuntimeError(f\"Publish failed: HTTP {response.status}\")\n    print(\"Event queued\")"
+    }
+  },
+  "java": {
+    "receive": {
+      "file": "Receive.java",
+      "setup": "Use JDK 17 or newer. Save as Receive.java and run java --add-modules jdk.httpserver Receive.java.",
+      "code": "import com.sun.net.httpserver.HttpExchange;\nimport com.sun.net.httpserver.HttpServer;\nimport javax.crypto.Mac;\nimport javax.crypto.spec.SecretKeySpec;\nimport java.io.IOException;\nimport java.net.InetSocketAddress;\nimport java.nio.charset.StandardCharsets;\nimport java.security.GeneralSecurityException;\nimport java.security.MessageDigest;\nimport java.time.Instant;\nimport java.util.HexFormat;\nimport java.util.Objects;\nimport java.util.regex.Pattern;\n\nclass Receive {\n    private static final int MAX_BODY = 1_048_576;\n    private static final Pattern SIGNATURE =\n        Pattern.compile(\"t=([0-9]{1,19}),v1=([a-fA-F0-9]{64})\");\n\n    public static void main(String[] args) throws IOException {\n        String secret = Objects.requireNonNull(\n            System.getenv(\"EVENTFLOW_SIGNING_SECRET\"),\n            \"Set EVENTFLOW_SIGNING_SECRET\");\n        var server = HttpServer.create(new InetSocketAddress(\"127.0.0.1\", 3000), 0);\n        server.createContext(\"/webhooks/eventflow\", exchange -> {\n            try {\n                exchange.sendResponseHeaders(receive(exchange, secret), -1);\n            } catch (GeneralSecurityException e) {\n                exchange.sendResponseHeaders(500, -1);\n            } finally {\n                exchange.close();\n            }\n        });\n        server.start();\n    }\n\n    private static int receive(HttpExchange exchange, String secret)\n        throws IOException, GeneralSecurityException {\n        if (!exchange.getRequestMethod().equals(\"POST\") ||\n            !exchange.getRequestURI().getPath().equals(\"/webhooks/eventflow\")) return 404;\n\n        String header = exchange.getRequestHeaders().getFirst(\"EventFlow-Signature\");\n        var match = SIGNATURE.matcher(header == null ? \"\" : header);\n        if (!match.matches()) return 401;\n        long timestamp;\n        try {\n            timestamp = Long.parseLong(match.group(1));\n        } catch (NumberFormatException e) {\n            return 401;\n        }\n        long now = Instant.now().getEpochSecond();\n        if (timestamp \u003c now - 300 || timestamp > now + 300) return 401;\n\n        byte[] body = exchange.getRequestBody().readNBytes(MAX_BODY + 1);\n        if (body.length > MAX_BODY) return 413;\n        var mac = Mac.getInstance(\"HmacSHA256\");\n        mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), \"HmacSHA256\"));\n        mac.update((match.group(1) + \".\").getBytes(StandardCharsets.US_ASCII));\n        byte[] supplied = HexFormat.of().parseHex(match.group(2));\n        if (!MessageDigest.isEqual(mac.doFinal(body), supplied)) return 401;\n\n        // Hand the verified raw body to your application here.\n        System.out.println(\"Received a verified webhook\");\n        return 204;\n    }\n}"
+    },
+    "publish": {
+      "file": "Publish.java",
+      "setup": "Use JDK 17 or newer. Save as Publish.java and run java Publish.java.",
+      "code": "import java.net.URI;\nimport java.net.URLEncoder;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.time.Duration;\nimport java.util.Objects;\n\nclass Publish {\n    public static void main(String[] args) throws Exception {\n        var projectId = URLEncoder.encode(required(\"PROJECT_ID\"), StandardCharsets.UTF_8);\n        var url = URI.create(required(\"BASE_URL\").replaceAll(\"/+$\", \"\") +\n            \"/api/projects/\" + projectId + \"/events\");\n\n        var request = HttpRequest.newBuilder(url)\n            .timeout(Duration.ofSeconds(10))\n            .header(\"Authorization\", \"Bearer \" + required(\"EVENTFLOW_KEY\"))\n            .header(\"Content-Type\", \"application/json\")\n            .header(\"Idempotency-Key\", \"order-123-created\")\n            .POST(HttpRequest.BodyPublishers.ofString(\"\"\"\n                {\"eventType\":\"order.created\",\"payload\":{\"orderId\":\"123\"}}\n                \"\"\"))\n            .build();\n\n        var response = HttpClient.newHttpClient()\n            .send(request, HttpResponse.BodyHandlers.discarding());\n        if (response.statusCode() != 202) {\n            throw new IllegalStateException(\"Publish failed: HTTP \" + response.statusCode());\n        }\n        System.out.println(\"Event queued\");\n    }\n\n    private static String required(String name) {\n        return Objects.requireNonNull(System.getenv(name), \"Set \" + name);\n    }\n}"
+    }
+  },
+  "php": {
+    "receive": {
+      "file": "receive.php",
+      "setup": "Use PHP 8 or newer. Save as receive.php and run php -S 127.0.0.1:3000 receive.php for local testing.",
+      "code": "\u003c?php\ndeclare(strict_types=1);\n\nif ($_SERVER['REQUEST_METHOD'] !== 'POST' ||\n    parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) !== '/webhooks/eventflow') {\n    http_response_code(404);\n    return;\n}\n\n$secret = getenv('EVENTFLOW_SIGNING_SECRET');\nif ($secret === false || $secret === '') {\n    http_response_code(500);\n    return;\n}\n\n$header = $_SERVER['HTTP_EVENTFLOW_SIGNATURE'] ?? '';\nif (!preg_match('/\\At=([0-9]{1,19}),v1=([a-fA-F0-9]{64})\\z/', $header, $match)) {\n    http_response_code(401);\n    return;\n}\n$timestamp = (int) $match[1];\nif (abs(time() - $timestamp) > 300) {\n    http_response_code(401);\n    return;\n}\n\n$body = file_get_contents('php://input', false, null, 0, 1_048_577);\nif ($body === false) {\n    http_response_code(400);\n    return;\n}\nif (strlen($body) > 1_048_576) {\n    http_response_code(413);\n    return;\n}\n\n$expected = hash_hmac('sha256', $match[1] . '.' . $body, $secret);\nif (!hash_equals($expected, strtolower($match[2]))) {\n    http_response_code(401);\n    return;\n}\n\ntry {\n    json_decode($body, true, 512, JSON_THROW_ON_ERROR);\n} catch (JsonException $error) {\n    http_response_code(400);\n    return;\n}\n\nerror_log('Received a verified webhook');\nhttp_response_code(204);"
+    },
+    "publish": {
+      "file": "publish.php",
+      "setup": "Use PHP 8 or newer with the cURL extension enabled. Save as publish.php and run php publish.php.",
+      "code": "\u003c?php\ndeclare(strict_types=1);\n\nfunction required(string $name): string\n{\n    $value = getenv($name);\n    if ($value === false || $value === '') {\n        throw new RuntimeException(\"Set $name\");\n    }\n    return $value;\n}\n\n$baseUrl = rtrim(required('BASE_URL'), '/');\n$projectId = rawurlencode(required('PROJECT_ID'));\n$apiKey = required('EVENTFLOW_KEY');\n$payload = json_encode([\n    'eventType' => 'order.created',\n    'payload' => ['orderId' => '123'],\n], JSON_THROW_ON_ERROR);\n\n$curl = curl_init(\"$baseUrl/api/projects/$projectId/events\");\ncurl_setopt_array($curl, [\n    CURLOPT_POST => true,\n    CURLOPT_POSTFIELDS => $payload,\n    CURLOPT_RETURNTRANSFER => true,\n    CURLOPT_TIMEOUT => 10,\n    CURLOPT_HTTPHEADER => [\n        \"Authorization: Bearer $apiKey\",\n        'Content-Type: application/json',\n        'Idempotency-Key: order-123-created',\n    ],\n]);\n\nif (curl_exec($curl) === false) {\n    throw new RuntimeException(curl_error($curl));\n}\n$status = curl_getinfo($curl, CURLINFO_RESPONSE_CODE);\nif ($status !== 202) {\n    throw new RuntimeException(\"Publish failed: HTTP $status\");\n}\necho \"Event queued\\n\";"
+    }
+  }
+}
+  </script>
+  <script type="application/json" id="scenario-data">[{"label":"New orders","source":"Checkout","event":"order.created","endpoints":[["Fulfillment","Packing task added"],["Inventory","Ordered items reserved"],["Customer notifications","Order confirmation queued"]]},{"label":"Failed payments","source":"Payment system","event":"payment.failed","endpoints":[["Billing recovery","Recovery case opened"],["Customer notifications","Payment-update email queued"],["Finance dashboard","Failed-payment count incremented"]]},{"label":"Stock updates","source":"Warehouse","event":"inventory.updated","endpoints":[["Storefront","Available stock changed from 0 to 20"],["Marketplace sync","Listing quantity updated"],["Back-in-stock alerts","Message for waiting shoppers queued"]]},{"label":"New users","source":"Signup app","event":"user.registered","endpoints":[["Onboarding","Welcome checklist created"],["CRM","New contact added"],["Product analytics","Signup recorded"]]},{"label":"Support tickets","source":"Help desk","event":"ticket.created","endpoints":[["Support routing","Ticket added to the right queue"],["SLA tracker","Response timer started"],["Team notifications","New-ticket alert queued"]]}]</script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a652cf220a0c979a',t:'MTc5NjQ3MTE3Mw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a652cf220a0c979a',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
