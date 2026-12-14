@@ -1,0 +1,105 @@
+:root, [data-theme="light"] {
+  color-scheme: light;
+  --ice: #E7F0FA;
+  --steel: #7BA4D0;
+  --sapphire: #2E5E99;
+  --navy: #0D2440;
+
+  --canvas: #F8FAFC;
+  --sidebar: #FFFFFF;
+  --surface: #FFFFFF;
+  --raised: #FFFFFF;
+  --text: var(--navy);
+  --muted: #52657D;
+  --border: #DCE6F1;
+  --control-border: #71849B;
+  --hover: #F1F6FC;
+  --selected: var(--ice);
+  --link: var(--sapphire);
+  --focus: var(--sapphire);
+  --connector: var(--sapphire);
+  --primary: var(--sapphire);
+  --primary-hover: #244D80;
+  --on-primary: #FFFFFF;
+  --danger: #B42318;
+  --on-danger: #FFFFFF;
+  --code-bg: var(--navy);
+  --code-text: var(--ice);
+
+  --font-ui: "Geist Variable", system-ui, sans-serif;
+  --font-code: "Geist Mono Variable", ui-monospace, monospace;
+  --radius-control: 6px;
+  --radius-panel: 10px;
+  --space: 4px;
+  --sidebar-width: 256px;
+  --header-height: 60px;
+  --motion: 150ms;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #080F1C;
+  --sidebar: #0B192C;
+  --surface: var(--navy);
+  --raised: #142F50;
+  --text: var(--ice);
+  --muted: #A3B9D2;
+  --border: #203B59;
+  --control-border: #7894B5;
+  --hover: #132D4B;
+  --selected: #193B63;
+  --link: #A4CCF8;
+  --focus: #A4CCF8;
+  --connector: var(--steel);
+  --primary: var(--sapphire);
+  --primary-hover: #3469A8;
+  --danger: #FFB4AB;
+  --on-danger: #30110E;
+  --code-bg: #080F1C;
+}
+
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--text);
+  font: 400 0.875rem/1.5 var(--font-ui);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --motion: 0ms; }
+}
+
+:root {
+  --Queued-text: #475569;
+  --Queued-bg: #F1F5F9;
+  --Processing-text: #2E5E99;
+  --Processing-bg: #E7F0FA;
+  --Delivered-text: #166534;
+  --Delivered-bg: #DCFCE7;
+  --Failed-text: #B42318;
+  --Failed-bg: #FEEAE7;
+  --RetryScheduled-text: #92400E;
+  --RetryScheduled-bg: #FEF3C7;
+  --DeadLetter-text: #991B1B;
+  --DeadLetter-bg: #FEE2E2;
+}
+
+[data-theme="dark"] {
+  --Queued-text: #CBD5E1;
+  --Queued-bg: #24354A;
+  --Processing-text: #A4CCF8;
+  --Processing-bg: #193B63;
+  --Delivered-text: #86EFAC;
+  --Delivered-bg: #123D32;
+  --Failed-text: #FFB4AB;
+  --Failed-bg: #4C2428;
+  --RetryScheduled-text: #FCD98D;
+  --RetryScheduled-bg: #493313;
+  --DeadLetter-text: #FDA4AF;
+  --DeadLetter-bg: #501E30;
+}

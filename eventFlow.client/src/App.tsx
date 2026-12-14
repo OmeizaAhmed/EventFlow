@@ -1,18 +1,22 @@
+import { createBrowserRouter, redirect, RouterProvider } from 'react-router-dom'
+import { Skeleton } from './components/Feedback'
+import { RouteError } from './components/RouteError'
+import { ToastProvider } from './components/ToastProvider'
+import Access from './pages/Access'
 import AcceptInvitation from './pages/acceptInvitation'
+import Workspace from './pages/Workspace'
+import { accessAction, invitationAction, invitationLoader, logoutAction, workspaceLoader } from './routes'
+
+const router = createBrowserRouter([{ errorElement: <RouteError />, hydrateFallbackElement: <Skeleton />, children: [
+  { index: true, loader: () => redirect('/projects') },
+  { path: 'login', element: <Access key="login" />, action: accessAction },
+  { path: 'register', element: <Access key="register" registration />, action: accessAction },
+  { path: 'logout', action: logoutAction, loader: () => redirect('/login') },
+  { path: 'invitations/accept', element: <AcceptInvitation />, loader: invitationLoader, action: invitationAction },
+  { path: 'projects', element: <Workspace />, loader: workspaceLoader },
+  { path: 'projects/:projectId/*', element: <Workspace />, loader: workspaceLoader },
+] }])
 
 export default function App() {
-  if (window.location.pathname === '/invitations/accept') {
-    return <AcceptInvitation invitationId={new URLSearchParams(window.location.search).get('id')} />
-  }
-
-  return (
-    <div>
-      <h1 className="text-3xl font-bold underline text-blue-600">
-        EventFlow
-      </h1>
-      <p className="text-lg text-gray-700">
-        Welcome to EventFlow!
-      </p>
-    </div>
-  )
+  return <ToastProvider><RouterProvider router={router} /></ToastProvider>
 }
