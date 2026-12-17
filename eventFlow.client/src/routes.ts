@@ -1,6 +1,6 @@
 import { redirect } from 'react-router-dom'
 import type { ActionFunctionArgs, LoaderFunctionArgs } from 'react-router-dom'
-import { acceptInvitation, ApiError, getInvitation, getProjects, getUser, login, logout, register } from './api/client'
+import { acceptInvitation, ApiError, createProject, getInvitation, getProjects, getUser, login, logout, register } from './api/client'
 
 export function returnPath(value: string | null) {
   if (!value?.startsWith('/') || value.startsWith('//')) return '/projects'
@@ -9,7 +9,7 @@ export function returnPath(value: string | null) {
     ? url.pathname + url.search + url.hash : '/projects'
 }
 
-async function guarded<T>(request: Request, load: () => Promise<T>) {
+export async function guarded<T>(request: Request, load: () => Promise<T>) {
   try { return await load() } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
       const url = new URL(request.url)
@@ -25,6 +25,20 @@ export async function workspaceLoader({ request, params }: LoaderFunctionArgs) {
     const project = projects.find(item => item.projectId.toLowerCase() === params.projectId?.toLowerCase())
     if (params.projectId && !project) throw new ApiError(404, 'This project is unavailable for your account.')
     return { user, projects, project }
+  })
+}
+
+export async function createProjectAction({ request }: ActionFunctionArgs) {
+  const name = String((await request.formData()).get('name') ?? '').trim()
+  if (!name) return 'Enter a project name.'
+  return guarded(request, async () => {
+    try {
+      const project = await createProject(name, request.signal)
+      return redirect('/projects/' + encodeURIComponent(project.projectId))
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) throw error
+      return message(error)
+    }
   })
 }
 

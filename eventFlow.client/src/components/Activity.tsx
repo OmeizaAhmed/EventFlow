@@ -1,0 +1,290 @@
+import { Fragment, useEffect, useState } from 'react'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { ChevronDown, ChevronRight, Copy } from 'lucide-react'
+import { ApiError } from '../api/client'
+import { destination, listDeliveries, projectBase } from '../api/overview'
+import type { Delivery, Endpoint, EventRow, Page } from '../api/overview'
+import { Button } from './Controls'
+import { DataTable } from './DataTable'
+import { EmptyState, Skeleton, StatusBadge } from './Feedback'
+import { useToast } from './toast-context'
+import { message } from '../routes'
+
+export function CopyId({ value }: { value: string }) {
+  const notify = useToast()
+  return (
+    <span className="copy-id">
+      <code>{value.slice(0, 8)}</code>
+      <button
+        className="icon-button"
+        aria-label={'Copy ID ' + value}
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(value)
+            notify('ID copied')
+          } catch {
+            notify('Copy unavailable')
+          }
+        }}
+      >
+        <Copy />
+      </button>
+    </span>
+  )
+}
+
+function Received({ value }: { value: string }) {
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60000)
+    return () => window.clearInterval(timer)
+  }, [])
+  const date = new Date(value)
+  const seconds = (date.getTime() - now) / 1000
+  const [unit, divisor] =
+    Math.abs(seconds) >= 86400
+      ? (['day', 86400] as const)
+      : Math.abs(seconds) >= 3600
+        ? (['hour', 3600] as const)
+        : Math.abs(seconds) >= 60
+          ? (['minute', 60] as const)
+          : (['second', 1] as const)
+  const absolute = date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'long' })
+  return (
+    <time className="received" dateTime={value} tabIndex={0} aria-label={absolute}>
+      {new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' }).format(
+        Math.round(seconds / divisor),
+        unit,
+      )}
+      <span>{absolute}</span>
+    </time>
+  )
+}
+
+export function Pager({ data }: { data: { page: number; pageSize: number; totalCount: number } }) {
+  const [params, set] = useSearchParams()
+  const pages = Math.ceil(data.totalCount / data.pageSize)
+  function change(page: number) {
+    const next = new URLSearchParams(params)
+    next.set('page', String(page))
+    set(next)
+  }
+  return pages > 1 || data.page > 1 ? (
+    <div className="pager">
+      <Button disabled={data.page <= 1} onClick={() => change(data.page - 1)}>
+        Previous
+      </Button>
+      <span>
+        Page {data.page} of {pages}
+      </span>
+      <Button disabled={data.page >= pages} onClick={() => change(data.page + 1)}>
+        Next
+      </Button>
+    </div>
+  ) : null
+}
+
+type DeliveryProps = { projectId: string; endpoints: Endpoint[]; rows: Delivery[] }
+export function DeliveryTable({ projectId, endpoints, rows }: DeliveryProps) {
+  const base = projectBase(projectId)
+  return (
+    <DataTable
+      label="Deliveries"
+      rows={rows}
+      rowKey={(row) => row.deliveryId}
+      empty={<EmptyState title="No deliveries recorded" />}
+      columns={[
+        {
+          key: 'type',
+          heading: 'Event type',
+          cell: (r) => (
+            <Link to={base + '/deliveries/' + r.deliveryId}>
+              <code>{r.eventType}</code>
+            </Link>
+          ),
+        },
+        { key: 'endpoint', heading: 'Destination', cell: (r) => destination(r, endpoints) },
+        { key: 'status', heading: 'Status', cell: (r) => <StatusBadge status={r.status} /> },
+        { key: 'time', heading: 'Created', cell: (r) => <Received value={r.createdAt} /> },
+      ]}
+    />
+  )
+}
+
+function Fanout({
+  projectId,
+  event,
+  endpoints,
+}: {
+  projectId: string
+  event: EventRow
+  endpoints: Endpoint[]
+}) {
+  const [page, setPage] = useState(1)
+  const [version, retry] = useState(0)
+  const [result, setResult] = useState<Page<Delivery> | string | null>(null)
+  const navigate = useNavigate()
+  const base = projectBase(projectId)
+  useEffect(() => {
+    const controller = new AbortController()
+    listDeliveries(projectId, controller.signal, {
+      eventId: event.eventId,
+      page: String(page),
+      pageSize: '10',
+    })
+      .then((value) => {
+        if (!controller.signal.aborted) setResult(value)
+      })
+      .catch((error) => {
+        if (controller.signal.aborted) return
+        if (error instanceof ApiError && error.status === 401) {
+          void navigate(
+            '/login?returnTo=' + encodeURIComponent(location.pathname + location.search + location.hash),
+          )
+        } else setResult(message(error))
+      })
+    return () => controller.abort()
+  }, [projectId, event.eventId, page, version, navigate])
+  if (!result) return <Skeleton label="Loading destinations" />
+  if (typeof result === 'string')
+    return (
+      <p role="alert">
+        {result}{' '}
+        <Button
+          onClick={() => {
+            setResult(null)
+            retry(version + 1)
+          }}
+        >
+          Retry destinations
+        </Button>
+      </p>
+    )
+  if (!result.totalCount) return <p>No deliveries recorded for this event.</p>
+  return (
+    <>
+      <div className="fanout">
+        <code>{event.eventType}</code>
+        <ul aria-label="Delivery destinations">
+          {result.items.map((row) => (
+            <li key={row.deliveryId}>
+              <div>
+                <Link to={base + '/deliveries/' + row.deliveryId}>{destination(row, endpoints)}</Link>
+                {row.replayOfDeliveryId && (
+                  <small>
+                    Replay of{' '}
+                    <Link to={base + '/deliveries/' + row.replayOfDeliveryId}>
+                      {row.replayOfDeliveryId.slice(0, 8)}
+                    </Link>
+                  </small>
+                )}
+              </div>
+              <StatusBadge status={row.status} />
+            </li>
+          ))}
+        </ul>
+      </div>
+      {result.totalCount > result.pageSize && (
+        <div className="pager">
+          <Button
+            disabled={page === 1}
+            onClick={() => {
+              setResult(null)
+              setPage(page - 1)
+            }}
+          >
+            Previous destinations
+          </Button>
+          <Button
+            disabled={page * result.pageSize >= result.totalCount}
+            onClick={() => {
+              setResult(null)
+              setPage(page + 1)
+            }}
+          >
+            Next destinations
+          </Button>
+        </div>
+      )}
+    </>
+  )
+}
+
+export function EventsTable({
+  rows,
+  projectId,
+  endpoints,
+}: {
+  rows: EventRow[]
+  projectId: string
+  endpoints: Endpoint[]
+}) {
+  const location = useLocation()
+  const navigate = useNavigate()
+  if (!rows.length) return <EmptyState title="No events recorded yet" />
+  return (
+    <div className="table-scroll event-table">
+      <table>
+        <caption className="sr-only">Event activity</caption>
+        <thead>
+          <tr>
+            {['Event type', 'Event ID', 'Deliveries', 'Received'].map((label) => (
+              <th scope="col" key={label}>
+                {label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((event) => {
+            const id = 'destinations-' + event.eventId
+            const open = location.hash === '#' + id
+            return (
+              <Fragment key={id}>
+                <tr>
+                  <td>
+                    <div className="event-type">
+                      <button
+                        className="icon-button"
+                        aria-expanded={open}
+                        aria-controls={id}
+                        aria-label={'Destinations for ' + event.eventType}
+                        onClick={() =>
+                          void navigate(
+                            {
+                              pathname: location.pathname,
+                              search: location.search,
+                              hash: open ? '' : '#' + id,
+                            },
+                            { replace: true, preventScrollReset: true },
+                          )
+                        }
+                      >
+                        {open ? <ChevronDown /> : <ChevronRight />}
+                      </button>
+                      <Link to={projectBase(projectId) + '/events/' + event.eventId}>
+                        <code>{event.eventType}</code>
+                      </Link>
+                    </div>
+                  </td>
+                  <td>
+                    <CopyId value={event.eventId} />
+                  </td>
+                  <td>{event.deliveryCount}</td>
+                  <td>
+                    <Received value={event.createdAt} />
+                  </td>
+                </tr>
+                <tr hidden={!open} id={id}>
+                  <td colSpan={4}>
+                    {open && <Fanout projectId={projectId} event={event} endpoints={endpoints} />}
+                  </td>
+                </tr>
+              </Fragment>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+}

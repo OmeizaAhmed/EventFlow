@@ -22,6 +22,15 @@ try
 
     builder.Services.AddOpenApi();
     builder.Services.AddControllers();
+    builder.Services.AddCors(options =>
+    {
+        var origins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+        options.AddDefaultPolicy(policy => policy
+            .WithOrigins(origins)
+            .WithMethods("GET", "POST", "PUT", "DELETE")
+            .WithHeaders("Authorization", "Content-Type", "X-API-Key", "Idempotency-Key")
+            .AllowCredentials());
+    });
     builder.Services.AddEventFlowInfrastructure(builder.Configuration);
     builder.Services.AddApplicationServices();
     builder.Services.AddHttpContextAccessor();
@@ -40,6 +49,8 @@ try
             diagnosticContext.Set("TraceId", context.TraceIdentifier);
     });
     app.UseHttpsRedirection();
+    app.UseRouting();
+    app.UseCors();
     app.UseAuthentication();
     app.UseAuthorization();
 

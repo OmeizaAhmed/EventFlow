@@ -6,28 +6,54 @@ export class ApiError extends Error {
   }
 }
 
-async function request(path: string, init?: RequestInit) {
-  const response = await fetch('/api' + path, { credentials: 'same-origin', ...init })
+export async function request(path: string, init?: RequestInit) {
+  const response = await fetch('/api' + path, { credentials: 'same-origin', redirect: 'error', ...init })
+  if ([502, 503, 504].includes(response.status) || response.headers.get('content-type')?.includes('text/html')) {
+    throw new ApiError(502, import.meta.env.DEV
+      ? 'Could not reach the EventFlow API. Check the API launch profile and Vite proxy target.'
+      : 'The EventFlow API is unavailable. Please try again later.')
+  }
   if (!response.ok) {
     const body = await response.json().catch(() => null)
-    throw new ApiError(response.status, typeof body?.error === 'string' ? body.error : 'The request could not be completed.')
+    const detail = body?.error ?? body?.title
+    throw new ApiError(response.status, typeof detail === 'string' ? detail : 'The request could not be completed.')
   }
   return response
 }
 
 let accessToken: string | null = null
 let refreshRequest: Promise<string> | undefined
+const sessionHintKey = 'eventflow.session'
+
+// Only the public entry route uses this hint. The API authenticates protected requests.
+export function hasSessionHint() {
+  if (accessToken) return true
+  try { return localStorage.getItem(sessionHintKey) === '1' } catch { return false }
+}
+
+function rememberSession(active: boolean) {
+  try {
+    if (active) localStorage.setItem(sessionHintKey, '1')
+    else localStorage.removeItem(sessionHintKey)
+  } catch { /* The session still works when browser storage is unavailable. */ }
+}
 
 async function readToken(response: Response) {
   const body: { token: string } = await response.json()
   accessToken = body.token
+  rememberSession(true)
   return body.token
 }
 
 function refresh() {
   // The API rotates the refresh cookie. Concurrent requests must share one renewal.
   refreshRequest ??= request('/auth/refresh', { method: 'POST' })
-    .then(readToken).finally(() => { refreshRequest = undefined })
+    .then(readToken)
+    .catch(error => {
+      if (error instanceof ApiError && error.status === 401) rememberSession(false)
+      throw error
+    })
+    .finally(() => { refreshRequest = undefined })
   return refreshRequest
 }
 
@@ -40,7 +66,7 @@ export async function register(fields: { email: string; password: string; firstN
   await request('/auth/register', jsonPost(fields))
 }
 
-function jsonPost(value: object): RequestInit {
+export function jsonPost(value: object): RequestInit {
   return { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) }
 }
 
@@ -48,12 +74,17 @@ export async function logout() {
   await refreshRequest?.catch(() => {})
   await request('/auth/logout', { method: 'POST' })
   accessToken = null
+  rememberSession(false)
 }
 
-async function authorized<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function authorized<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = accessToken ?? await refresh()
   init.signal?.throwIfAborted()
-  const send = (bearer: string) => request(path, { ...init, headers: { Authorization: 'Bearer ' + bearer } })
+  const send = (bearer: string) => {
+    const headers = new Headers(init.headers)
+    headers.set('Authorization', 'Bearer ' + bearer)
+    return request(path, { ...init, headers })
+  }
   try {
     return await (await send(token)).json()
   } catch (error) {
@@ -74,6 +105,8 @@ export type Invitation = {
 
 export const getUser = (signal: AbortSignal) => authorized<User>('/auth/me', { signal })
 export const getProjects = (signal: AbortSignal) => authorized<Project[]>('/projects', { signal })
+export const createProject = (name: string, signal: AbortSignal) =>
+  authorized<Project>('/projects', { ...jsonPost({ name }), signal })
 export const getInvitation = (id: string, signal: AbortSignal) =>
   authorized<Invitation>('/project-invitations/' + encodeURIComponent(id), { signal })
 export const acceptInvitation = (id: string, signal: AbortSignal) =>

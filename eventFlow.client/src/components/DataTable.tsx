@@ -7,10 +7,13 @@ type Props<T> = {
 }
 export function DataTable<T>({ label, columns, rows, rowKey, empty, busy }: Props<T>) {
   return <div className="table-scroll" role="region" aria-label={label} tabIndex={0} aria-busy={busy}>
-    <table><caption className="sr-only">{label}</caption>
+    <table className={rows.length ? 'responsive-table' : undefined}><caption className="sr-only">{label}</caption>
       <thead><tr>{columns.map(column => <th key={column.key} scope="col">{column.heading}</th>)}</tr></thead>
       <tbody>{rows.length ? rows.map(row => <tr key={rowKey(row)}>
-        {columns.map(column => <td key={column.key}>{column.cell(row)}</td>)}
+        {columns.map(column => <td key={column.key}>
+          <span className="cell-label" aria-hidden="true">{column.heading}</span>
+          {column.cell(row)}
+        </td>)}
       </tr>) : <tr><td colSpan={columns.length}>{empty}</td></tr>}</tbody>
     </table>
   </div>

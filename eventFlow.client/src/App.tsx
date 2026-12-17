@@ -5,16 +5,26 @@ import { ToastProvider } from './components/ToastProvider'
 import Access from './pages/Access'
 import AcceptInvitation from './pages/acceptInvitation'
 import Workspace from './pages/Workspace'
-import { accessAction, invitationAction, invitationLoader, logoutAction, workspaceLoader } from './routes'
+import ProjectOverview from './pages/ProjectOverview'
+import Monitoring from './pages/Monitoring'
+import { overviewLoader, monitoringLoader } from './overview-loaders'
+import { hasSessionHint } from './api/client'
+import { accessAction, createProjectAction, invitationAction, invitationLoader, logoutAction, workspaceLoader } from './routes'
 
 const router = createBrowserRouter([{ errorElement: <RouteError />, hydrateFallbackElement: <Skeleton />, children: [
-  { index: true, loader: () => redirect('/projects') },
+  { index: true, loader: () => redirect(hasSessionHint() ? '/projects' : '/login') },
   { path: 'login', element: <Access key="login" />, action: accessAction },
   { path: 'register', element: <Access key="register" registration />, action: accessAction },
   { path: 'logout', action: logoutAction, loader: () => redirect('/login') },
   { path: 'invitations/accept', element: <AcceptInvitation />, loader: invitationLoader, action: invitationAction },
-  { path: 'projects', element: <Workspace />, loader: workspaceLoader },
-  { path: 'projects/:projectId/*', element: <Workspace />, loader: workspaceLoader },
+  { path: 'projects', element: <Workspace />, loader: workspaceLoader, action: createProjectAction },
+  { path: 'projects/:projectId', element: <Workspace />, loader: workspaceLoader, children: [
+    { id: 'overview', index: true, element: <ProjectOverview />, loader: overviewLoader },
+    ...['events','events/:eventId','deliveries','deliveries/:deliveryId'].map(path => ({
+      path, element: <Monitoring />, loader: monitoringLoader,
+    })),
+    ...['api-keys','endpoints','members','settings'].map(path => ({ path, element: null })),
+  ] },
 ] }])
 
 export default function App() {

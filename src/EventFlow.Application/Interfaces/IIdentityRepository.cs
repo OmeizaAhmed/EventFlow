@@ -4,7 +4,7 @@ using EventFlow.Application.DTOs;
 public interface IIdentityRepository
 {
     Task<IdentityInfo> CreateIdentityAsync(string email, string password);
-    Task<bool> CheckPasswordAsync(string username, string password);
+    Task<Guid?> AuthenticateAsync(string username, string password);
     Task DeleteIdentityAsync(Guid id);
     Task UpdateIdentityEmailAsync(Guid id, string email);
     Task CreateRoleAsync(string roleName);

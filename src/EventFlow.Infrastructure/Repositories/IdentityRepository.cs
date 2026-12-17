@@ -29,14 +29,13 @@ public class IdentityRepository : IIdentityRepository
         return new IdentityInfo { Id = user.Id, Email = user.Email };
     }
 
-    public async Task<bool> CheckPasswordAsync(string username, string password)
+    public async Task<Guid?> AuthenticateAsync(string username, string password)
     {
         var user = await _userManager.FindByNameAsync(username);
-        if (user == null)
-        {
-            return false;
-        }
-        return await _userManager.CheckPasswordAsync(user, password);
+        if (user is null || !await _userManager.CheckPasswordAsync(user, password))
+            return null;
+
+        return user.Id;
     }
 
     public async Task DeleteIdentityAsync(Guid id)

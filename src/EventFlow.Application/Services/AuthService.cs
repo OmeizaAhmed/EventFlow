@@ -47,14 +47,14 @@ public class AuthService : IAuthService
 
     public async Task<AuthOutput> LoginUserAsync(string email, string password)
     {
-        var isPasswordValid = await _identityRepository.CheckPasswordAsync(email, password);
-        if (!isPasswordValid)
+        var authId = await _identityRepository.AuthenticateAsync(email, password);
+        if (authId is null)
         {
             _logger.LogWarning("Login rejected due to invalid credentials");
             throw new ValidationException("Invalid email or password");
         }
 
-        var user = await _userRepository.GetUserByEmailAsync(email);
+        var user = await _userRepository.GetUserByAuthIdAsync(authId.Value);
         var userInfo = await GetUserInfoAsync(user);
         var refreshToken = RefreshToken.Create(userInfo.UserId, Guid.NewGuid().ToString(), DateTime.UtcNow.AddDays(7));
         await _refreshRepository.AddRefreshTokenAsync(refreshToken);

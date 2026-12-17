@@ -1,0 +1,90 @@
+import { authorized, jsonPost, request } from './client'
+
+export const statuses = [
+  'Queued',
+  'Processing',
+  'Delivered',
+  'Failed',
+  'RetryScheduled',
+  'DeadLetter',
+] as const
+export type Page<T> = { items: T[]; totalCount: number; page: number; pageSize: number }
+export type EventRow = { eventId: string; eventType: string; deliveryCount: number; createdAt: string }
+export type Delivery = {
+  deliveryId: string
+  eventId: string
+  eventType: string
+  endpointId: string
+  status: string
+  createdAt: string
+  replayOfDeliveryId: string | null
+  nextRetryAt: string | null
+  attemptCount: number
+}
+export type Endpoint = { endpointId: string; url: string; description: string; isActive: boolean }
+export type DeliveryDetail = { delivery: Delivery; endpointUrl: string; payload: string }
+export type Attempt = {
+  deliveryAttemptId: string
+  attemptNumber: number
+  httpStatusCode: number | null
+  durationMilliseconds: number
+  errorMessage: string | null
+  responseBody: string | null
+}
+export const projectBase = (id: string) => '/projects/' + encodeURIComponent(id)
+
+export function listEvents(id: string, signal: AbortSignal, pageSize = 5, page = 1) {
+  return authorized<Page<EventRow>>(projectBase(id) + '/events?page=' + page + '&pageSize=' + pageSize, {
+    signal,
+  })
+}
+export function listDeliveries(id: string, signal: AbortSignal, filters: Record<string, string> = {}) {
+  const query = new URLSearchParams({ pageSize: '5', ...filters })
+  return authorized<Page<Delivery>>(projectBase(id) + '/deliveries?' + query, { signal })
+}
+export const listEndpoints = (id: string, signal: AbortSignal) =>
+  authorized<Endpoint[]>(projectBase(id) + '/endpoints', { signal })
+export const createEndpoint = (id: string, url: string, description: string) =>
+  authorized<Endpoint & { signingSecret: string }>(
+    projectBase(id) + '/endpoints',
+    jsonPost({ url, description }),
+  )
+export const subscribe = (id: string, endpoint: string, eventType: string) =>
+  authorized(
+    projectBase(id) + '/endpoints/' + encodeURIComponent(endpoint) + '/subscriptions',
+    jsonPost({ eventType }),
+  )
+export const generateKey = (id: string) =>
+  authorized<{ plainTextKey: string }>(projectBase(id) + '/apikeys', jsonPost({ isLive: true }))
+export const invite = (id: string, email: string, role: string) =>
+  authorized(projectBase(id) + '/members', jsonPost({ email, role }))
+
+export async function publish(
+  id: string,
+  eventType: string,
+  raw: string,
+  apiKey: string,
+  idempotency: string,
+) {
+  // Preserve large JSON numbers exactly as entered.
+  JSON.parse(raw)
+  await request(projectBase(id) + '/events', {
+    method: 'POST',
+    credentials: 'omit',
+    headers: { 'Content-Type': 'application/json', 'X-API-Key': apiKey, 'Idempotency-Key': idempotency },
+    body: '{"eventType":' + JSON.stringify(eventType) + ',"payload":' + raw + '}',
+  })
+}
+
+export function destination(row: Delivery, endpoints: Endpoint[]) {
+  const endpoint = endpoints.find((e) => e.endpointId === row.endpointId)
+  if (endpoint?.description) return endpoint.description
+  if (endpoint) {
+    try {
+      return new URL(endpoint.url).host
+    } catch {
+      /* Use the ID for legacy URLs. */
+    }
+  }
+  return row.endpointId.slice(0, 8)
+}
