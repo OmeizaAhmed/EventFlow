@@ -4,6 +4,7 @@ import { RouteError } from './components/RouteError'
 import { ToastProvider } from './components/ToastProvider'
 import Access from './pages/Access'
 import AcceptInvitation from './pages/acceptInvitation'
+import Projects from './pages/Projects'
 import Workspace from './pages/Workspace'
 import ProjectOverview from './pages/ProjectOverview'
 import Monitoring from './pages/Monitoring'
@@ -17,7 +18,12 @@ const router = createBrowserRouter([{ errorElement: <RouteError />, hydrateFallb
   { path: 'register', element: <Access key="register" registration />, action: accessAction },
   { path: 'logout', action: logoutAction, loader: () => redirect('/login') },
   { path: 'invitations/accept', element: <AcceptInvitation />, loader: invitationLoader, action: invitationAction },
-  { path: 'projects', element: <Workspace />, loader: workspaceLoader, action: createProjectAction },
+  {
+    path: 'projects', element: <Projects />, loader: workspaceLoader, action: createProjectAction,
+    // All directory filters operate on the complete list already loaded.
+    shouldRevalidate: ({ currentUrl, nextUrl, formMethod, defaultShouldRevalidate }) =>
+      !formMethod && currentUrl.search !== nextUrl.search ? false : defaultShouldRevalidate,
+  },
   { path: 'projects/:projectId', element: <Workspace />, loader: workspaceLoader, children: [
     { id: 'overview', index: true, element: <ProjectOverview />, loader: overviewLoader },
     ...['events','events/:eventId','deliveries','deliveries/:deliveryId'].map(path => ({

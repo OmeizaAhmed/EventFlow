@@ -7,6 +7,12 @@ EventFlow is an event ingestion and webhook delivery platform.
 The backend uses ASP.NET Core with Onion Architecture.
 The frontend uses React, TypeScript, Vite and Tailwind CSS.
 
+## Mockup review
+
+Before implementing a new or redesigned page or flow, generate an image preview,
+save it under `mockup/`, and show it to the user. Revise it based on their feedback.
+Implement the design once the user approves it. Keep the existing Geist typography.
+
 ## Mandatory Frontend Documentation
 
 Before implementing or modifying any frontend feature, read:

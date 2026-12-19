@@ -1,0 +1,254 @@
+.projects-page {
+  --directory-size: clamp(.875rem, 1.28vw, 1.25rem);
+  --cell-padding: clamp(12px, 1.65vw, 26px);
+  font-size: var(--directory-size);
+}
+
+.projects-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.projects-header > div {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: min(91%, 1560px);
+  min-height: clamp(var(--header-height), 5.2vw, 82px);
+  margin-inline: auto;
+}
+
+.projects-header .wordmark {
+  margin-right: auto;
+  gap: 12px;
+  font-size: clamp(1.375rem, 2vw, 2rem);
+}
+
+.projects-docs, .open-project, .projects-page th button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+}
+
+.projects-docs {
+  color: var(--text);
+  position: relative;
+  padding-right: 2em;
+}
+
+.projects-docs::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  height: 1.5em;
+  border-right: 1px solid var(--control-border);
+}
+
+.projects-header svg, .projects-page .actions svg { width: 1.35em; height: 1.35em; }
+.projects-docs svg:last-child { width: 1em; height: 1em; }
+.projects-header .avatar {
+  width: max(40px, 2.5em);
+  min-height: max(40px, 2.5em);
+  color: var(--text);
+  font-weight: 600;
+  font-size: .95em;
+}
+
+.projects-page main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(20px, 2vw, 32px);
+  width: min(84%, 1440px);
+  margin-inline: auto;
+  padding-block: clamp(32px, 4.75vw, 76px);
+  scroll-margin-top: 84px;
+}
+
+.projects-page h1 { font-size: clamp(1.875rem, 2.55vw, 2.5rem); letter-spacing: -.02em; }
+.projects-page .actions { flex-wrap: wrap; }
+.projects-page main .primary {
+  font-weight: 600;
+  min-height: max(44px, 2.75em);
+  padding-inline: 1.2em;
+  gap: .65em;
+}
+
+.projects-toolbar, .project-statuses, .project-filters {
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+}
+
+.projects-toolbar { justify-content: space-between; flex-wrap: wrap; }
+.project-statuses { gap: clamp(12px, 2vw, 32px); flex-wrap: wrap; }
+.project-statuses button {
+  min-height: 40px;
+  padding-inline: 8px;
+  border-bottom: 3px solid transparent;
+  font-weight: 500;
+}
+
+.project-statuses span { margin-left: 6px; }
+.project-statuses button:hover { color: var(--link); }
+.project-statuses [aria-pressed="true"] {
+  color: var(--link);
+  border-color: currentColor;
+  font-weight: 600;
+}
+
+.project-filters { width: 61.5%; gap: 1em; }
+.project-filters label { position: relative; min-width: 0; }
+.project-filters label:first-child { flex: 1; }
+.project-filters label:last-child { width: max(10em, 27%); }
+.project-filters svg {
+  position: absolute;
+  width: 1.15em;
+  height: 1.15em;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.project-filters label:first-child svg { left: 1em; }
+.project-filters label:last-child svg { right: 1em; }
+
+.project-filters input, .project-filters select {
+  display: block;
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
+  width: 100%;
+  min-height: max(40px, 2.5em);
+  padding: 6px .875em 6px 2.8em;
+  color: var(--text);
+}
+.project-filters input::placeholder { color: var(--muted); }
+.project-filters select { appearance: none; padding-inline: 1em 2.5em; cursor: pointer; }
+
+.projects-page table { table-layout: fixed; }
+.projects-page th, .projects-page td { padding: .55em var(--cell-padding); }
+.projects-page th {
+  background: color-mix(in srgb, var(--hover) 65%, var(--selected));
+  font-weight: 600;
+  color: color-mix(in srgb, var(--text) 75%, var(--muted));
+  padding-block: 0;
+}
+.projects-page th button { min-height: max(44px, 2.75em); }
+.projects-page th button:hover { color: var(--link); }
+@media (min-width: 1200px) {
+  .projects-page th:first-child { width: 38.5%; }
+  .projects-page th:nth-child(2) { width: 16.3%; }
+  .projects-page th:nth-child(3) { width: 17%; }
+  .projects-page th:nth-child(4) { width: 17.5%; }
+}
+.projects-page td:last-child { text-align: right; }
+.projects-page tbody tr:hover { background: var(--hover); }
+.projects-page .table-scroll:focus-visible { outline-offset: -2px; }
+
+.project-identity { display: flex; align-items: center; gap: 1.4em; padding-left: .35em; }
+.project-tile {
+  width: 2.75em;
+  height: 2.75em;
+  color: var(--primary);
+  background: var(--selected);
+  border-radius: var(--radius-control);
+}
+[data-theme="dark"] .project-tile { color: var(--link); }
+.project-identity > div { min-width: 0; }
+.project-identity a {
+  display: block;
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--text);
+}
+.project-identity a:hover { color: var(--link); }
+.project-identity .copy-id { display: flex; align-items: center; gap: 0; color: var(--muted); height: 1.4em; }
+.project-identity code { font-size: .92em; }
+.project-identity .icon-button { width: 2.2em; min-height: 1.6em; color: var(--text); }
+.project-identity .icon-button:hover { background: var(--selected); }
+.project-identity .copy-id svg, .open-project svg, .projects-page th svg { width: 1em; height: 1em; }
+
+.projects-page .badge {
+  font-size: inherit;
+  font-weight: 400;
+  gap: .6em;
+  border-radius: 1em;
+  color: var(--text);
+  padding: .1em .7em;
+  background: var(--Queued-bg);
+}
+.projects-page .badge i { width: .55em; height: .55em; background: var(--muted); }
+.projects-page .badge[data-status="Active"] {
+  background: color-mix(in srgb, var(--Delivered-bg) 55%, var(--surface));
+}
+.projects-page .badge[data-status="Active"] i { background: color-mix(in srgb, var(--Delivered-text), var(--Delivered-bg) 14%); }
+
+@media (max-width: 1199px) {
+  .projects-header > div, .projects-page main { width: calc(100% - 48px); }
+  .projects-page { --cell-padding: 12px; }
+  .project-identity { gap: 12px; padding-left: 0; }
+  .project-filters { width: 57%; }
+}
+
+@media (min-width: 768px) and (max-width: 1199px) {
+  .projects-page th:first-child { width: 35%; }
+  .projects-page th:nth-child(2) { width: 15%; }
+  .projects-page th:nth-child(3) { width: 16%; }
+  .projects-page th:nth-child(4) { width: 20%; }
+}
+
+@media (max-width: 767px) {
+  .projects-toolbar { flex-direction: column; gap: 12px; }
+  .projects-header > div, .projects-page main { width: calc(100% - 32px); }
+  .projects-header > div { gap: 8px; }
+  .projects-header .wordmark { gap: 8px; }
+  .projects-docs { padding: 0; justify-content: center; width: 40px; }
+  .projects-docs span, .projects-docs svg:last-child, .projects-docs::after { display: none; }
+  .projects-page h1 { font-size: 1.5rem; }
+  .projects-page main { padding-block: 24px; gap: 16px; }
+  .project-filters { width: 100%; gap: 8px; flex-wrap: wrap; }
+  .project-filters label:first-child { flex-basis: 15rem; }
+  .project-filters label:last-child { flex-grow: 1; }
+  .project-filters input, .project-filters select { min-height: 44px; font-size: 1rem; }
+  .project-statuses { gap: 8px; }
+  .project-statuses button { min-height: 44px; }
+
+  /* Keep date sorting reachable when the project rows become labelled lists. */
+  .projects-page .responsive-table, .projects-page .responsive-table tbody { display: block; }
+  .projects-page .responsive-table thead {
+    display: block;
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    overflow: visible;
+  }
+  .projects-page thead tr { display: flex; justify-content: space-between; background: var(--hover); }
+  .projects-page thead th { display: flex; align-items: center; background: none; border: 0; }
+  .projects-page thead th:not(:first-child, [aria-sort]) { display: none; }
+  .projects-page .responsive-table tbody tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+    align-items: center;
+    padding: 16px 12px;
+    border-top: 1px solid var(--border);
+    border-bottom: 0;
+  }
+  .projects-page .responsive-table td { padding: 0; border: 0; }
+  .projects-page td:first-child { grid-column: 1 / -1; }
+  .projects-page td:nth-child(3) { text-align: right; }
+  .projects-page td:nth-child(2) .cell-label, .projects-page td:nth-child(4) .cell-label {
+    display: block;
+    font-size: .75rem;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+  .projects-page td .cell-label { display: none; }
+  .project-identity .copy-id { height: 28px; }
+  .project-identity .icon-button { min-height: 32px; width: 40px; }
+  .open-project { min-height: 44px; }
+}

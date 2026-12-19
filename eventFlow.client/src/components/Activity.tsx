@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { ChevronDown, ChevronRight, Copy } from 'lucide-react'
+import { Activity, ChevronDown, ChevronRight, Copy, Webhook } from 'lucide-react'
 import { ApiError } from '../api/client'
 import { destination, listDeliveries, projectBase } from '../api/overview'
 import type { Delivery, Endpoint, EventRow, Page } from '../api/overview'
@@ -52,7 +52,7 @@ function Received({ value }: { value: string }) {
   const absolute = date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'long' })
   return (
     <time className="received" dateTime={value} tabIndex={0} aria-label={absolute}>
-      {new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' }).format(
+      {new Intl.RelativeTimeFormat(undefined, { numeric: 'auto', style: 'short' }).format(
         Math.round(seconds / divisor),
         unit,
       )}
@@ -144,7 +144,7 @@ function Fanout({
         } else setResult(message(error))
       })
     return () => controller.abort()
-  }, [projectId, event.eventId, page, version, navigate])
+  }, [projectId, event, page, version, navigate])
   if (!result) return <Skeleton label="Loading destinations" />
   if (typeof result === 'string')
     return (
@@ -164,22 +164,21 @@ function Fanout({
   return (
     <>
       <div className="fanout">
-        <code>{event.eventType}</code>
+        <div className="event-source"><Activity /><code>{event.eventType}</code></div>
         <ul aria-label="Delivery destinations">
           {result.items.map((row) => (
             <li key={row.deliveryId}>
-              <div>
-                <Link to={base + '/deliveries/' + row.deliveryId}>{destination(row, endpoints)}</Link>
-                {row.replayOfDeliveryId && (
-                  <small>
-                    Replay of{' '}
-                    <Link to={base + '/deliveries/' + row.replayOfDeliveryId}>
-                      {row.replayOfDeliveryId.slice(0, 8)}
-                    </Link>
-                  </small>
-                )}
-              </div>
-              <StatusBadge status={row.status} />
+              <Link className="destination" to={base + '/deliveries/' + row.deliveryId}>
+                <Webhook /><span>{destination(row, endpoints)}</span>
+                <StatusBadge status={row.status} /><ChevronRight />
+              </Link>
+              {row.replayOfDeliveryId && (
+                <small>Replay of{' '}
+                  <Link to={base + '/deliveries/' + row.replayOfDeliveryId}>
+                    {row.replayOfDeliveryId.slice(0, 8)}
+                  </Link>
+                </small>
+              )}
             </li>
           ))}
         </ul>
@@ -214,10 +213,12 @@ export function EventsTable({
   rows,
   projectId,
   endpoints,
+  expandFirst = false,
 }: {
   rows: EventRow[]
   projectId: string
   endpoints: Endpoint[]
+  expandFirst?: boolean
 }) {
   const location = useLocation()
   const navigate = useNavigate()
@@ -236,12 +237,12 @@ export function EventsTable({
           </tr>
         </thead>
         <tbody>
-          {rows.map((event) => {
+          {rows.map((event, index) => {
             const id = 'destinations-' + event.eventId
-            const open = location.hash === '#' + id
+            const open = location.hash ? location.hash === '#' + id : expandFirst && index === 0
             return (
               <Fragment key={id}>
-                <tr>
+                <tr className={open ? 'expanded-event' : undefined}>
                   <td>
                     <div className="event-type">
                       <button
@@ -254,7 +255,7 @@ export function EventsTable({
                             {
                               pathname: location.pathname,
                               search: location.search,
-                              hash: open ? '' : '#' + id,
+                              hash: open ? (expandFirst ? '#collapsed' : '') : '#' + id,
                             },
                             { replace: true, preventScrollReset: true },
                           )
@@ -270,14 +271,16 @@ export function EventsTable({
                   <td>
                     <CopyId value={event.eventId} />
                   </td>
-                  <td>{event.deliveryCount}</td>
+                  <td>{event.deliveryCount}<span className="mobile-delivery-label">
+                    {event.deliveryCount === 1 ? ' delivery' : ' deliveries'}
+                  </span></td>
                   <td>
                     <Received value={event.createdAt} />
                   </td>
                 </tr>
                 <tr hidden={!open} id={id}>
                   <td colSpan={4}>
-                    {open && <Fanout projectId={projectId} event={event} endpoints={endpoints} />}
+                    {open && <Fanout key={event.deliveryCount} projectId={projectId} event={event} endpoints={endpoints} />}
                   </td>
                 </tr>
               </Fragment>

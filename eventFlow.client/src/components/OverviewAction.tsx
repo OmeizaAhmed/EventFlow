@@ -3,24 +3,27 @@ import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import type { Project } from '../api/client'
+import type { Endpoint } from '../api/overview'
 import { createEndpoint, generateKey, invite, publish, subscribe } from '../api/overview'
 import { message } from '../routes'
 import { Modal } from './Overlay'
 import { Button, Field } from './Controls'
 import { useToast } from './toast-context'
 
-export type Action = 'Add endpoint' | 'Publish event' | 'Generate API key' | 'Invite member'
+export type Action = 'Add endpoint' | 'Publish event' | 'Generate API key' | 'Invite member' | 'Subscribe endpoint'
 
 export function OverviewAction({
   project,
+  endpoints = [],
   action,
   onClose,
   refresh,
 }: {
   project: Project
+  endpoints?: Endpoint[]
   action: Action
   onClose: () => void
-  refresh: () => void
+  refresh?: () => void
 }) {
   const [busy, setBusy] = useState(false)
   const [secret, setSecret] = useState('')
@@ -30,7 +33,7 @@ export function OverviewAction({
   const submission = useRef({ type: '', raw: '', key: crypto.randomUUID() })
   const notify = useToast()
   const navigate = useNavigate()
-  const subscription = action === 'Add endpoint' && !!endpoint
+  const subscription = action === 'Subscribe endpoint' || (action === 'Add endpoint' && !!endpoint)
   const title = secret
     ? endpoint
       ? 'Save signing secret'
@@ -63,7 +66,7 @@ export function OverviewAction({
         await publish(project.projectId, type, raw, field('apiKey'), submission.current.key)
         setAccepted(true)
       } else if (subscription) {
-        await subscribe(project.projectId, endpoint, field('eventType'))
+        await subscribe(project.projectId, endpoint || field('endpointId'), field('eventType'))
         notify('Endpoint subscribed')
         onClose()
       } else if (action === 'Add endpoint') {
@@ -77,7 +80,7 @@ export function OverviewAction({
         notify('Invitation created')
         onClose()
       }
-      refresh()
+      refresh?.()
     } catch (problem) {
       if (problem instanceof ApiError && problem.status === 401 && action !== 'Publish event') {
         void navigate('/login?returnTo=' + encodeURIComponent(location.pathname))
@@ -125,7 +128,7 @@ export function OverviewAction({
           <p role="status">Event accepted for processing.</p>
           <Button
             onClick={() => {
-              refresh()
+              refresh?.()
               onClose()
             }}
           >
@@ -144,6 +147,18 @@ export function OverviewAction({
               </label>
               <Field label="Live API key" name="apiKey" autoComplete="off" type="password" required />
             </>
+          )}
+          {action === 'Subscribe endpoint' && (
+            <label className="field">
+              Endpoint
+              <select name="endpointId" required>
+                {endpoints.filter(item => item.isActive).map(item =>
+                  <option key={item.endpointId} value={item.endpointId}>
+                    {item.description || item.url} · {item.endpointId.slice(0, 8)}
+                  </option>
+                )}
+              </select>
+            </label>
           )}
           {subscription ? (
             <Field label="Event type" name="eventType" required maxLength={100} />

@@ -1,11 +1,11 @@
 import { authorized, jsonPost, request } from './client'
 
 export const statuses = [
+  'Delivered',
   'Queued',
   'Processing',
-  'Delivered',
-  'Failed',
   'RetryScheduled',
+  'Failed',
   'DeadLetter',
 ] as const
 export type Page<T> = { items: T[]; totalCount: number; page: number; pageSize: number }
@@ -44,6 +44,26 @@ export function listDeliveries(id: string, signal: AbortSignal, filters: Record<
 }
 export const listEndpoints = (id: string, signal: AbortSignal) =>
   authorized<Endpoint[]>(projectBase(id) + '/endpoints', { signal })
+
+export async function hasLiveKey(id: string, signal: AbortSignal) {
+  const keys = await authorized<{ isLive: boolean; isRevoked: boolean }[]>(
+    projectBase(id) + '/apikeys', { signal },
+  )
+  return keys.some(key => key.isLive && !key.isRevoked)
+}
+
+export async function hasSubscription(id: string, endpoints: Endpoint[], signal: AbortSignal) {
+  // Subscriptions are scoped to one endpoint. Stop at the first usable match.
+  for (const endpoint of endpoints) {
+    if (!endpoint.isActive) continue
+    const subscriptions = await authorized<{ eventType: string }[]>(
+      projectBase(id) + '/endpoints/' + endpoint.endpointId + '/subscriptions', { signal },
+    )
+    if (subscriptions.length) return true
+  }
+  return false
+}
+
 export const createEndpoint = (id: string, url: string, description: string) =>
   authorized<Endpoint & { signingSecret: string }>(
     projectBase(id) + '/endpoints',

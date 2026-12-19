@@ -50,11 +50,31 @@ code { font: .8125rem/1.54 var(--font-code); overflow-wrap: anywhere; }
 .access-card, .access-page > .state { align-self: center; justify-self: center; width: min(100%,420px); }
 .access-card, .panel, .state, .table-scroll { border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--surface); }
 .access-card { display: grid; gap: 20px; padding: 24px; margin-block: 24px; }
-.wordmark { color: var(--text); font-size: 1.35rem; letter-spacing: -.055em; font-weight: 700; }
+:root { --brand-mark: #0034ba; }
+[data-theme="dark"] { --brand-mark: var(--steel); }
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font-size: 1.35rem;
+  line-height: 1.2;
+  letter-spacing: -.055em;
+  font-weight: 700;
+}
+.wordmark:hover { text-decoration: none; }
+.wordmark::before {
+  content: "";
+  flex: none;
+  width: 1.35em;
+  aspect-ratio: 1;
+  background: var(--brand-mark);
+  mask: url("/favicon.svg") center / contain no-repeat;
+}
 .shell { display: grid; grid-template-columns: var(--sidebar-width) minmax(0,1fr); min-height: 100dvh; }
 .shell > aside { position: sticky; top: 0; height: 100dvh; background: var(--sidebar); border-right: 1px solid var(--border); overflow: auto; }
 .sidebar-content { padding: 0 16px 16px; min-height: 100%; display: flex; flex-direction: column; gap: 16px; }
-.sidebar-content .wordmark { min-height: var(--header-height); padding: 12px; display: flex; align-items: center; }
+.sidebar-content .wordmark { min-height: var(--header-height); padding: 12px; }
 .switch-project, .sidebar-content nav a, .documentation { display: flex; gap: 10px; align-items: center; min-height: 40px; border-radius: var(--radius-control); color: var(--text); padding: 8px 12px; }
 .switch-project { border: 1px solid var(--control-border); text-align: left; }
 .switch-project span { flex: 1; overflow-wrap: anywhere; }

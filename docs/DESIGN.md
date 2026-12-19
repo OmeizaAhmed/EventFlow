@@ -13,7 +13,7 @@ Use this guide when building or reviewing the React dashboard in `eventFlow.clie
 | Sapphire Blue | `#2E5E99` | Primary actions, active controls and light-mode links |
 | Midnight Navy | `#0D2440` | Wordmark, headings and dark panels |
 
-Use the angular blue E mark beside the EventFlow wordmark. Keep the mark recognisable at 24 px. Use the text colour for the wordmark in both themes. Give the logo at least 12 px of clear space. Use a text wordmark until the final vector asset is available.
+Use the three curved strokes from [the EventFlow mark](../eventFlow.client/public/favicon.svg) beside the Geist wordmark. The shared `.wordmark` style uses this same SVG as the browser favicon. Use blue (`#0034BA`) for the mark in light mode and Steel Blue in dark mode. Keep the text in the theme's text colour and give the logo at least 12 px of clear space.
 
 Keep most surfaces quiet. Reserve saturated blue for actions, links, selection and event connections. Use flat fills and thin dividers. Keep shadows for menus, drawers and dialogs. Avoid decorative gradients, glowing borders, oversized hero headings and nested cards.
 

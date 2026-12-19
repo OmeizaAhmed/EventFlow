@@ -17,9 +17,9 @@ const labels = new Map([
   ['Failed', 'Failed'], ['RetryScheduled', 'Retry scheduled'], ['DeadLetter', 'Dead letter'],
   ['Active', 'Active'], ['Inactive', 'Inactive'],
 ])
-export function StatusBadge({ status }: { status: string }) {
-  return <span className="badge" data-status={labels.has(status) ? status : 'Unknown'}>
-    {status === 'DeadLetter' ? <TriangleAlert aria-hidden="true" /> : <i aria-hidden="true" />}
+export function StatusBadge({ status, compact }: { status: string; compact?: boolean }) {
+  return <span className={compact ? 'status-label' : 'badge'} data-status={labels.has(status) ? status : 'Unknown'}>
+    {status === 'DeadLetter' && !compact ? <TriangleAlert aria-hidden="true" /> : <i aria-hidden="true" />}
     {labels.get(status) ?? status}
   </span>
 }

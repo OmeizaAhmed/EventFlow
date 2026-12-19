@@ -1,0 +1,155 @@
+.auth-page {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100dvh;
+  background: var(--surface);
+}
+
+/* Keep the V2 accent local to the light authentication screens. */
+[data-theme="light"] .auth-page {
+  --primary: var(--brand-mark);
+  --primary-hover: #002990;
+  --connector: var(--primary);
+  --link: var(--primary);
+  --focus: var(--primary);
+}
+
+.auth-page > header {
+  grid-area: 1 / 1 / 2 / -1;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px;
+}
+
+.auth-page .wordmark {
+  gap: 12px;
+  min-height: 44px;
+  font-size: 1.5rem;
+}
+
+.auth-page .icon-button {
+  width: 44px;
+  min-height: 44px;
+}
+
+.auth-page .icon-button svg {
+  width: 20px;
+  height: 20px;
+}
+
+.auth-content {
+  grid-area: 2 / 1;
+  place-self: center;
+  display: grid;
+  gap: 24px;
+  width: min(420px, 100% - 32px);
+  padding-block: 20px 48px;
+}
+
+.auth-names {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+}
+
+.auth-content .field,
+.auth-content .input-wrap {
+  min-width: 0;
+}
+
+.auth-content input {
+  min-height: 44px;
+  font-size: 1rem;
+}
+
+.auth-content input::placeholder {
+  color: var(--muted);
+}
+
+.auth-content .input-wrap button {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.auth-content small {
+  font-size: .8125rem;
+  line-height: 1.45;
+}
+
+.auth-content .primary {
+  margin-top: 8px;
+  min-height: 44px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.auth-switch a {
+  font-weight: 600;
+}
+
+.auth-art {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .auth-page {
+    grid-template-columns: max(468px, 54%) minmax(0, 1fr);
+  }
+
+  .auth-page > header {
+    padding: clamp(20px, 3vh, 40px) 3vw 0;
+  }
+
+  .auth-page .wordmark {
+    font-size: clamp(1.75rem, 2.3vw, 2.125rem);
+  }
+
+  .auth-content {
+    width: min(420px, 100% - 48px);
+    font-size: 1rem;
+  }
+
+  .auth-content .form-stack {
+    gap: 20px;
+  }
+
+  .auth-content .field {
+    gap: 8px;
+  }
+
+  .auth-content .primary {
+    min-height: 48px;
+  }
+
+  .auth-art {
+    display: block;
+    grid-area: 1 / 2 / -1 / 3;
+    position: relative;
+    overflow: hidden;
+    color: var(--connector);
+    border-left: 1px solid var(--border);
+    background-color: var(--canvas);
+    background-image: radial-gradient(color-mix(in srgb, var(--muted) 34%, transparent) 1px, transparent 1.2px);
+    background-size: 26px 26px;
+    background-position: center;
+  }
+
+  .auth-art svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    stroke-width: 2.5;
+  }
+}
+
+@media (max-height: 740px) {
+  .auth-content {
+    gap: 16px;
+    padding-block: 12px 24px;
+  }
+}

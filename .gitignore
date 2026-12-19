@@ -41,3 +41,6 @@ src/**/appsettings.secrets.json
 *.sln
 *.sw?
 
+# mockup
+mockup
+
