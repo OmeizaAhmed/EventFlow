@@ -3,6 +3,7 @@ import { ApiError, authorized } from './api/client'
 import { listEvents, listDeliveries, listEndpoints, projectBase, statuses } from './api/overview'
 import type { Attempt, DeliveryDetail, EventRow, Page } from './api/overview'
 import { guarded } from './routes'
+import { eventTypeLimit, readEventQuery } from './event-history'
 
 // Keep successful sections usable when an independent read fails.
 async function optional<T>(read: Promise<T>) {
@@ -42,6 +43,20 @@ export function overviewLoader({ params, request }: LoaderFunctionArgs) {
   })
 }
 
+export function eventsLoader({ params, request }: LoaderFunctionArgs) {
+  const id = params.projectId!
+  const { signal } = request
+  const query = readEventQuery(new URL(request.url).searchParams)
+  return guarded(request, async () => {
+    const [events, endpoints, deadLetters] = await Promise.all([
+      query.eventType.length > eventTypeLimit ? null : listEvents(id, signal, query),
+      optional(listEndpoints(id, signal)),
+      optional(listDeliveries(id, signal, { status: 'DeadLetter', pageSize: '1' })),
+    ])
+    return { query, events, endpoints, deadLetters: deadLetters?.totalCount }
+  })
+}
+
 export function monitoringLoader({ params, request }: LoaderFunctionArgs) {
   const id = params.projectId!
   const base = projectBase(id)
@@ -67,8 +82,6 @@ export function monitoringLoader({ params, request }: LoaderFunctionArgs) {
       ])
       return { kind: 'event' as const, event, deliveries, endpoints }
     }
-    if (url.pathname.replace(/\/$/, '').endsWith('/events'))
-      return { kind: 'events' as const, events: await listEvents(id, signal, 25, page) }
     const status = url.searchParams.get('status')
     const [deliveries, endpoints] = await Promise.all([
       listDeliveries(id, signal, {

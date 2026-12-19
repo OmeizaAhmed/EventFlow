@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { Activity, ChevronDown, ChevronRight, Copy, Webhook } from 'lucide-react'
+import { Activity, ArrowUpRight, ChevronDown, ChevronRight, Copy, Webhook } from 'lucide-react'
 import { ApiError } from '../api/client'
 import { destination, listDeliveries, projectBase } from '../api/overview'
 import type { Delivery, Endpoint, EventRow, Page } from '../api/overview'
@@ -214,11 +214,13 @@ export function EventsTable({
   projectId,
   endpoints,
   expandFirst = false,
+  showDetails = false,
 }: {
   rows: EventRow[]
   projectId: string
   endpoints: Endpoint[]
   expandFirst?: boolean
+  showDetails?: boolean
 }) {
   const location = useLocation()
   const navigate = useNavigate()
@@ -234,11 +236,13 @@ export function EventsTable({
                 {label}
               </th>
             ))}
+            {showDetails && <th scope="col"><span className="sr-only">Details</span></th>}
           </tr>
         </thead>
         <tbody>
           {rows.map((event, index) => {
             const id = 'destinations-' + event.eventId
+            const details = projectBase(projectId) + '/events/' + event.eventId
             const open = location.hash ? location.hash === '#' + id : expandFirst && index === 0
             return (
               <Fragment key={id}>
@@ -263,7 +267,7 @@ export function EventsTable({
                       >
                         {open ? <ChevronDown /> : <ChevronRight />}
                       </button>
-                      <Link to={projectBase(projectId) + '/events/' + event.eventId}>
+                      <Link to={details}>
                         <code>{event.eventType}</code>
                       </Link>
                     </div>
@@ -277,9 +281,14 @@ export function EventsTable({
                   <td>
                     <Received value={event.createdAt} />
                   </td>
+                  {showDetails && <td>
+                    <Link className="event-details-link" to={details} aria-label={'Details for ' + event.eventType}>
+                      Details <ArrowUpRight />
+                    </Link>
+                  </td>}
                 </tr>
                 <tr hidden={!open} id={id}>
-                  <td colSpan={4}>
+                  <td colSpan={showDetails ? 5 : 4}>
                     {open && <Fanout key={event.deliveryCount} projectId={projectId} event={event} endpoints={endpoints} />}
                   </td>
                 </tr>

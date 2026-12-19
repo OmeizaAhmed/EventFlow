@@ -7,8 +7,9 @@ import AcceptInvitation from './pages/acceptInvitation'
 import Projects from './pages/Projects'
 import Workspace from './pages/Workspace'
 import ProjectOverview from './pages/ProjectOverview'
+import Events from './pages/Events'
 import Monitoring from './pages/Monitoring'
-import { overviewLoader, monitoringLoader } from './overview-loaders'
+import { overviewLoader, eventsLoader, monitoringLoader } from './overview-loaders'
 import { hasSessionHint } from './api/client'
 import { accessAction, createProjectAction, invitationAction, invitationLoader, logoutAction, workspaceLoader } from './routes'
 
@@ -26,7 +27,8 @@ const router = createBrowserRouter([{ errorElement: <RouteError />, hydrateFallb
   },
   { path: 'projects/:projectId', element: <Workspace />, loader: workspaceLoader, children: [
     { id: 'overview', index: true, element: <ProjectOverview />, loader: overviewLoader },
-    ...['events','events/:eventId','deliveries','deliveries/:deliveryId'].map(path => ({
+    { id: 'events', path: 'events', element: <Events />, loader: eventsLoader },
+    ...['events/:eventId','deliveries','deliveries/:deliveryId'].map(path => ({
       path, element: <Monitoring />, loader: monitoringLoader,
     })),
     ...['api-keys','endpoints','members','settings'].map(path => ({ path, element: null })),

@@ -134,6 +134,7 @@
 .first-delivery { padding: 20px 10px 8px; }
 .first-delivery header, .first-delivery > p { margin-inline: 12px; }
 .first-delivery h2 { font-size: 1.5em; }
+#setup-heading { scroll-margin-top: calc(var(--header-height) + 24px); }
 .first-delivery p { color: var(--muted); }
 .first-delivery > p { margin-top: 6px; }
 .first-delivery ol { margin-top: 20px; }
@@ -317,6 +318,7 @@
   .overview { gap: 16px; }
   .project-overview h1 { font-size: 1.5rem; }
   .dashboard-header, .dashboard-header nav { gap: 6px; }
+  .dashboard-header nav a:not([href="/projects"]) ~ [aria-current] { flex-shrink: 0; max-width: 60%; }
   .dashboard-header nav a[href="/projects"], .dashboard-header nav a[href="/projects"] + svg,
   .invite-member span, .invite-member::after { display: none; }
   .invite-member { width: 40px; justify-content: center; }

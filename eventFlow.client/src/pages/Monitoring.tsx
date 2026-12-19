@@ -1,6 +1,6 @@
 import { Link, useLoaderData, useParams } from 'react-router-dom'
 import { monitoringLoader } from '../overview-loaders'
-import { CopyId, DeliveryTable, EventsTable, Pager } from '../components/Activity'
+import { CopyId, DeliveryTable, Pager } from '../components/Activity'
 import { StatusBadge } from '../components/Feedback'
 import { projectBase } from '../api/overview'
 
@@ -17,13 +17,6 @@ export default function Monitoring() {
   const data = useLoaderData<typeof monitoringLoader>()
   const id = useParams().projectId!
   const base = projectBase(id)
-  if (data.kind === 'events')
-    return (
-      <>
-        <EventsTable projectId={id} endpoints={[]} rows={data.events.items} />
-        <Pager data={data.events} />
-      </>
-    )
   if (data.kind === 'deliveries')
     return (
       <>

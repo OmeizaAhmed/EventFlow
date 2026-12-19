@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowUpRight, BookOpen, Check, KeyRound, Lock, Plus, Send, Webhook } from 'lucide-react'
 import { ApiError } from '../api/client'
 import type { Project } from '../api/client'
@@ -35,6 +35,14 @@ export function FirstDelivery({ project, endpoints, published, open, refresh }: 
   const navigate = useNavigate()
   const [checks, setChecks] = useState<{ liveKey?: boolean; subscription?: boolean }>()
   const endpoint = endpoints?.some(item => item.isActive)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (hash === '#setup-heading') {
+      heading.current?.focus({ preventScroll: true })
+      heading.current?.scrollIntoView({ block: 'start' })
+    }
+  }, [hash])
 
   // The parent route supplies the current role. Never request manager-only data for other roles.
   useEffect(() => {
@@ -100,7 +108,7 @@ export function FirstDelivery({ project, endpoints, published, open, refresh }: 
     },
   ]
   return <section className="panel first-delivery" aria-labelledby="setup-heading">
-    <header><h2 id="setup-heading">Set up your first delivery</h2><IntegrationGuide /></header>
+    <header><h2 ref={heading} tabIndex={-1} id="setup-heading">Set up your first delivery</h2><IntegrationGuide /></header>
     <p>Follow these steps to send your first webhook.</p>
     {unavailable && <div className="read-error" role="status">
       Some setup details are unavailable. <Button onClick={refresh}>Try again</Button>

@@ -1,4 +1,5 @@
 import { authorized, jsonPost, request } from './client'
+import type { EventQuery } from '../event-history'
 
 export const statuses = [
   'Delivered',
@@ -33,10 +34,11 @@ export type Attempt = {
 }
 export const projectBase = (id: string) => '/projects/' + encodeURIComponent(id)
 
-export function listEvents(id: string, signal: AbortSignal, pageSize = 5, page = 1) {
-  return authorized<Page<EventRow>>(projectBase(id) + '/events?page=' + page + '&pageSize=' + pageSize, {
-    signal,
-  })
+export function listEvents(id: string, signal: AbortSignal, options: Partial<EventQuery> = {}) {
+  const { page = 1, pageSize = 5, eventType } = options
+  const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) })
+  if (eventType) query.set('eventType', eventType)
+  return authorized<Page<EventRow>>(projectBase(id) + '/events?' + query, { signal })
 }
 export function listDeliveries(id: string, signal: AbortSignal, filters: Record<string, string> = {}) {
   const query = new URLSearchParams({ pageSize: '5', ...filters })

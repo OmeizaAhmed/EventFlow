@@ -42,7 +42,9 @@ export function OverviewAction({
       ? 'Subscribe endpoint'
       : action
   function close() {
-    if (!busy && !secret) onClose()
+    if (busy || secret) return
+    if (accepted) refresh?.()
+    onClose()
   }
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -65,6 +67,7 @@ export function OverviewAction({
           submission.current = { type, raw, key: crypto.randomUUID() }
         await publish(project.projectId, type, raw, field('apiKey'), submission.current.key)
         setAccepted(true)
+        return
       } else if (subscription) {
         await subscribe(project.projectId, endpoint || field('endpointId'), field('eventType'))
         notify('Endpoint subscribed')
@@ -126,14 +129,7 @@ export function OverviewAction({
       ) : accepted ? (
         <>
           <p role="status">Event accepted for processing.</p>
-          <Button
-            onClick={() => {
-              refresh?.()
-              onClose()
-            }}
-          >
-            Refresh event history
-          </Button>
+          <Button onClick={close}>Refresh event history</Button>
         </>
       ) : (
         <form className="form-stack" onSubmit={submit} key={title}>
