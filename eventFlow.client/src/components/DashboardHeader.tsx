@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { ChevronRight, Menu, UserPlus } from 'lucide-react'
 import type { Project, User } from '../api/client'
 import { ThemeSwitcher } from './ThemeSwitcher'
@@ -25,6 +25,7 @@ export function AccountControls({ user }: { user: User }) {
 
 type Props = { project: Project; title: string; user: User; openMenu: () => void; invite?: () => void }
 export function DashboardHeader({ project, title, user, openMenu, invite }: Props) {
+  const { state } = useLocation()
   return <header className="dashboard-header">
     <button className="icon-button mobile-menu" aria-label="Open navigation" onClick={openMenu}><Menu /></button>
     <nav aria-label="Breadcrumb">
@@ -33,6 +34,16 @@ export function DashboardHeader({ project, title, user, openMenu, invite }: Prop
         <span aria-current="page" title={project.name}>{project.name}</span>
       </> : <>
         <Link to={'/projects/' + project.projectId}>{project.name}</Link><ChevronRight />
+        {title === 'Event details' && <>
+          <Link className="events-crumb" to={{ pathname: '/projects/' + project.projectId + '/events',
+            search: state?.eventsSearch, hash: state?.eventsHash }}>Events</Link>
+          <ChevronRight />
+        </>}
+        {title === 'Delivery details' && <>
+          <Link className="events-crumb" to={{ pathname: '/projects/' + project.projectId + '/deliveries',
+            search: state?.deliveriesSearch }}>Deliveries</Link>
+          <ChevronRight />
+        </>}
         <span aria-current="page">{title}</span>
       </>}
     </nav>

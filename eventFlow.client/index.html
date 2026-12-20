@@ -8,6 +8,10 @@
     <script>
       try {
         if (localStorage.getItem('eventflow.theme') === 'dark') document.documentElement.dataset.theme = 'dark'
+        else if (localStorage.getItem('eventflow.theme') === 'light') document.documentElement.dataset.theme = 'light'
+        // check if the user device prefers dark mode and set the theme accordingly
+        else if (window.matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark'
+        else document.documentElement.dataset.theme = 'light'
       } catch { /* Light mode is available without storage. */ }
     </script>
   </head>

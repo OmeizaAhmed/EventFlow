@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useOutlet, useLoaderData, useLocation, useNavigation, useRouteLoaderData } from 'react-router-dom'
-import type { eventsLoader, overviewLoader } from '../overview-loaders'
+import type { deliveriesLoader, eventDetailsLoader, eventsLoader, overviewLoader } from '../overview-loaders'
 import { workspaceLoader } from '../routes'
 import { ApiError } from '../api/client'
 import { Sidebar } from '../components/Sidebar'
@@ -19,6 +19,8 @@ export default function Workspace() {
   const outlet = useOutlet(project)
   const overview = useRouteLoaderData<typeof overviewLoader>('overview')
   const history = useRouteLoaderData<typeof eventsLoader>('events')
+  const deliveries = useRouteLoaderData<typeof deliveriesLoader>('deliveries')
+  const eventDetails = useRouteLoaderData<typeof eventDetailsLoader>('event-details')
   const suffix = location.pathname.split('/')[3]
   const path = suffix ? '/' + suffix : ''
   const deadLetters = path === '/deliveries' && new URLSearchParams(location.search).get('status') === 'DeadLetter'
@@ -31,13 +33,13 @@ export default function Workspace() {
   const close = () => setPanel(null)
   const invite = overview && canManageSetup(project.role) ? () => setPanel('invite') : undefined
   const sidebar = <Sidebar project={project} active={active} close={close} switchProject={() => setPanel('projects')}
-    deadLetters={history?.deadLetters ?? overview?.groups.find(group => group.status === 'DeadLetter')?.result?.totalCount} />
+    deadLetters={deliveries?.deadLetters ?? eventDetails?.deadLetters ?? history?.deadLetters ?? overview?.groups.find(group => group.status === 'DeadLetter')?.result?.totalCount} />
   return <div className="shell"><a className="skip" href="#workspace">Skip to content</a>
     <aside>{sidebar}</aside>
     <div className="workspace"><DashboardHeader user={user} project={project} title={title}
       openMenu={() => setPanel('menu')} invite={invite} />
       <main id="workspace" tabIndex={-1} aria-busy={navigation.state !== 'idle'}>
-        {!overview && !history && <h1>{title}</h1>}
+        {!overview && !history && !eventDetails && !deliveries && <h1>{title}</h1>}
         {['', '/events', '/deliveries'].includes(path) ? <div key={project.projectId}>{outlet}</div>
           : <EmptyState title="View in development"><p>The {active.toLowerCase()} view is planned for a later phase.</p>
               <Link to={'/projects/' + project.projectId}>Back to overview</Link></EmptyState>}

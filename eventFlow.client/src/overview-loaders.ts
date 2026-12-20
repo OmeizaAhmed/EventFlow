@@ -1,9 +1,10 @@
 import type { LoaderFunctionArgs } from 'react-router-dom'
 import { ApiError, authorized } from './api/client'
-import { listEvents, listDeliveries, listEndpoints, projectBase, statuses } from './api/overview'
-import type { Attempt, DeliveryDetail, EventRow, Page } from './api/overview'
+import { getEvent, listEvents, listDeliveries, listEndpoints, projectBase } from './api/overview'
+import { readDeliveryQuery, statuses, validId } from './delivery-history'
+import type { Attempt, DeliveryDetail, Page } from './api/overview'
 import { guarded } from './routes'
-import { eventTypeLimit, readEventQuery } from './event-history'
+import { defaultPageSize, eventTypeLimit, readEventQuery } from './event-history'
 
 // Keep successful sections usable when an independent read fails.
 async function optional<T>(read: Promise<T>) {
@@ -57,40 +58,68 @@ export function eventsLoader({ params, request }: LoaderFunctionArgs) {
   })
 }
 
-export function monitoringLoader({ params, request }: LoaderFunctionArgs) {
+export function eventDetailsLoader({ params, request }: LoaderFunctionArgs) {
+  const id = params.projectId!
+  const eventId = params.eventId!
+  const { signal } = request
+  const { page } = readEventQuery(new URL(request.url).searchParams)
+  return guarded(request, async () => {
+    const [event, deliveries, endpoints, deadLetters] = await Promise.all([
+      getEvent(id, eventId, signal),
+      optional(listDeliveries(id, signal, { eventId, page: String(page), pageSize: String(defaultPageSize) })),
+      optional(listEndpoints(id, signal)),
+      optional(listDeliveries(id, signal, { status: 'DeadLetter', pageSize: '1' })),
+    ])
+    return { event, deliveries, endpoints, deadLetters: deadLetters?.totalCount }
+  })
+}
+
+export function deliveriesLoader({ params, request }: LoaderFunctionArgs) {
+  const id = params.projectId!
+  const { signal } = request
+  const search = new URL(request.url).searchParams
+  const query = readDeliveryQuery(search)
+  const { status, eventId, endpointId, page, pageSize } = query
+  const invalid = !validId(eventId) || !validId(endpointId) || (!!search.get('status') && !status)
+  const filters = { ...(eventId && { eventId }), ...(endpointId && { endpointId }) }
+  return guarded(request, async () => {
+    const results = invalid ? null : optional(listDeliveries(id, signal, {
+      ...filters, ...(status && { status }), page: String(page), pageSize: String(pageSize),
+    }))
+    // The list API supplies counts. Reuse the current page for its own status.
+    const scoped = !!(eventId || endpointId)
+    async function count(group: typeof status, projectWide = false) {
+      if (invalid) return undefined
+      if (group === status && !(projectWide && scoped)) return (await results)?.totalCount
+      const response = await optional(listDeliveries(id, signal, {
+        ...(!projectWide && filters), ...(group && { status: group }), pageSize: '1',
+      }))
+      return response?.totalCount
+    }
+    const [deliveries, endpoints, groups, total, projectDeadLetters] = await Promise.all([
+      results,
+      optional(listEndpoints(id, signal)),
+      Promise.all(statuses.map(async status => ({ status, count: await count(status) }))),
+      count('', true),
+      scoped ? count('DeadLetter', true) : undefined,
+    ])
+    const deadLetters = scoped ? projectDeadLetters : groups.find(g => g.status === 'DeadLetter')?.count
+    return { query, invalid, deliveries, endpoints, groups, total, deadLetters }
+  })
+}
+
+export function deliveryDetailsLoader({ params, request }: LoaderFunctionArgs) {
   const id = params.projectId!
   const base = projectBase(id)
   const { signal } = request
   const url = new URL(request.url)
   const page = Math.max(1, Math.min(1000000, Number.parseInt(url.searchParams.get('page') ?? '', 10) || 1))
   return guarded(request, async () => {
-    if (params.deliveryId) {
-      const path = base + '/deliveries/' + encodeURIComponent(params.deliveryId)
-      const [detail, attempts] = await Promise.all([
-        authorized<DeliveryDetail>(path, { signal }),
-        authorized<Page<Attempt>>(path + '/attempts?page=' + page, { signal }),
-      ])
-      return { kind: 'delivery' as const, detail, attempts }
-    }
-    if (params.eventId) {
-      const [event, deliveries, endpoints] = await Promise.all([
-        authorized<EventRow & { payload: string }>(base + '/events/' + encodeURIComponent(params.eventId), {
-          signal,
-        }),
-        listDeliveries(id, signal, { eventId: params.eventId, page: String(page), pageSize: '25' }),
-        optional(listEndpoints(id, signal)),
-      ])
-      return { kind: 'event' as const, event, deliveries, endpoints }
-    }
-    const status = url.searchParams.get('status')
-    const [deliveries, endpoints] = await Promise.all([
-      listDeliveries(id, signal, {
-        page: String(page),
-        pageSize: '25',
-        ...(status ? { status } : {}),
-      }),
-      optional(listEndpoints(id, signal)),
+    const path = base + '/deliveries/' + encodeURIComponent(params.deliveryId!)
+    const [detail, attempts] = await Promise.all([
+      authorized<DeliveryDetail>(path, { signal }),
+      authorized<Page<Attempt>>(path + '/attempts?page=' + page, { signal }),
     ])
-    return { kind: 'deliveries' as const, deliveries, endpoints }
+    return { detail, attempts }
   })
 }

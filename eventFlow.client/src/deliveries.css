@@ -1,0 +1,164 @@
+.delivery-statuses {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: .45em 1em;
+  border-bottom: 1px solid var(--border);
+  font-size: .94em;
+}
+.delivery-statuses a {
+  display: flex;
+  align-items: center;
+  gap: .55em;
+  color: var(--text);
+  min-height: 44px;
+  padding: .45em .6em;
+  position: relative;
+  font-weight: 500;
+}
+.delivery-statuses a:hover { background: var(--hover); text-decoration: none; }
+.delivery-statuses a[aria-current] { font-weight: 650; }
+.delivery-statuses a[aria-current]::after {
+  content: "";
+  position: absolute;
+  inset: auto .35em 0;
+  height: 3px;
+  background: var(--link);
+}
+.delivery-statuses a + a::before {
+  content: "";
+  position: absolute;
+  height: 1.1em;
+  left: -.5em;
+  border-left: 1px solid var(--border);
+}
+.delivery-statuses i { width: .65em; height: .65em; }
+.delivery-toolbar form {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+  width: min(100%, 44em);
+}
+.endpoint-filter { position: relative; min-width: 0; }
+.endpoint-filter svg {
+  position: absolute;
+  left: .8em;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1.25em;
+  height: 1.25em;
+  pointer-events: none;
+}
+.endpoint-filter svg:last-child { left: auto; right: .6em; width: 1em; }
+.endpoint-filter select {
+  appearance: none;
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
+  min-height: max(44px, 2.65em);
+  width: 100%;
+  padding: 6px 2em 6px 2.6em;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.endpoint-filter select:disabled { opacity: .65; cursor: default; }
+
+.delivery-table .table-scroll { border-radius: 0; }
+.delivery-table table { table-layout: fixed; }
+.delivery-table :is(th, td) { padding: .55em .45em; }
+.delivery-table th {
+  background: color-mix(in srgb, var(--selected) 68%, var(--surface));
+  color: var(--text);
+  font-size: .93em;
+  font-weight: 600;
+}
+.delivery-table :is(th, td):first-child { padding-left: 1.35em; }
+.delivery-table :is(th, td):last-child { padding-right: 1em; }
+.delivery-table th:first-child { width: 22%; }
+.delivery-table th:nth-child(2) { width: 16.5%; }
+.delivery-table th:nth-child(3) { width: 17%; }
+.delivery-table :is(th, td):nth-child(4) { width: 9%; text-align: center; }
+.delivery-table th:nth-child(5) { width: 13%; }
+.delivery-table th:nth-child(6) { width: 12.5%; }
+.delivery-table tbody tr:hover { background: var(--hover); }
+.delivery-event { color: var(--text); display: block; width: fit-content; }
+.delivery-event code { font-size: 1em; font-weight: 600; }
+.delivery-table .copy-id { color: var(--muted); height: 1.6em; }
+.delivery-table .copy-id code { font-size: .95em; }
+.delivery-table .badge { padding: .14em .7em; gap: .5em; font-size: .91em; border-radius: 2em; white-space: normal; }
+.delivery-table .badge i { width: .55em; height: .55em; flex-shrink: 0; }
+.delivery-destination, .delivery-retry { display: flex; align-items: center; gap: .6em; }
+.delivery-destination svg { width: 1.32em; height: 1.32em; }
+.delivery-retry svg { width: 1.1em; height: 1.1em; }
+.delivery-table .event-details-link { min-height: 44px; white-space: nowrap; }
+@media (max-width: 1000px), (min-width: 1200px) and (max-width: 1340px) {
+  .delivery-statuses { padding-inline: .6em; }
+  .delivery-statuses a { padding-inline: .4em; }
+  .delivery-statuses a + a::before { display: none; }
+  .delivery-table :is(th,td):first-child { padding-left: .8em; }
+  .delivery-table :is(th,td):last-child { padding-right: .6em; }
+  .delivery-table .badge { padding-inline: .48em; }
+  .delivery-retry, .delivery-destination, .delivery-table .event-details-link { gap: 5px; }
+}
+@media (max-width: 900px) {
+  .delivery-toolbar form { width: 100%; }
+  .delivery-toolbar .event-order { display: none; }
+}
+@media (min-width: 768px) and (max-width: 900px) {
+  .delivery-statuses a, .delivery-statuses .status-label { gap: .35em; }
+  .delivery-statuses a { padding-inline: .3em; }
+  .delivery-table { font-size: .8125rem; }
+  .delivery-table :is(th,td) { padding-inline: 4px; }
+  .delivery-table th:first-child { width: 21%; }
+  .delivery-table th:nth-child(3) { width: 18%; }
+  .delivery-table th:nth-child(5) { width: 11.5%; }
+  .delivery-retry svg, .delivery-destination svg, .delivery-table .event-details-link svg { display: none; }
+}
+@media (max-width: 767px) {
+  .delivery-statuses { justify-content: flex-start; column-gap: .65em; }
+  .delivery-table table, .delivery-table tbody { display: block; }
+  .delivery-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .delivery-table tbody tr {
+    display: grid;
+    grid-template-columns: .85fr 1.25fr 1fr;
+    align-items: start;
+    gap: 10px 6px;
+    border-top: 1px solid var(--border);
+    padding: 12px;
+  }
+  .delivery-table .responsive-table tr { border-bottom: none; }
+  .delivery-table .responsive-table tr td { padding: 0; border: 0; width: auto; text-align: left; min-width: 0; }
+  .delivery-table td:first-child { grid-column: 1 / -1; grid-row: 1; }
+  .delivery-table td:nth-child(2) { grid-column: 1 / 3; grid-row: 2; align-self: center; }
+  .delivery-table td:nth-child(3) { grid-column: 3; grid-row: 1; justify-self: end; }
+  .delivery-table td:nth-child(7) { grid-column: 3; grid-row: 2; align-self: center; }
+  .delivery-table td .cell-label { display: none; }
+  .delivery-table td:nth-child(n+4):nth-child(-n+6) .cell-label {
+    display: block;
+    font-size: .85em;
+    font-weight: 500;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+  .delivery-table .delivery-event { max-width: calc(100% - 10.25em); }
+  .delivery-table .badge { white-space: nowrap; }
+  .delivery-table .copy-id { height: 32px; }
+  .delivery-table td:nth-child(n+4):nth-child(-n+6) { grid-row: 3; }
+}
+@media (max-width: 600px) {
+  .delivery-statuses { column-gap: .35em; }
+  .delivery-toolbar form { grid-template-columns: minmax(0, 1fr) auto; }
+  .delivery-toolbar .event-filter { grid-column: 1 / -1; }
+  .deliveries-page .overview-heading .button { padding-inline: 10px; }
+}
+@media (max-width: 399px) {
+  .delivery-table .delivery-event { max-width: none; }
+  .delivery-table .copy-id { margin-top: 4px; }
+  .delivery-table td:nth-child(3) { align-self: end; margin-bottom: 5px; }
+  .delivery-table .delivery-retry svg { display: none; }
+}

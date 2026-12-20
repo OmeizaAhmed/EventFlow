@@ -1,16 +1,9 @@
 import { authorized, jsonPost, request } from './client'
 import type { EventQuery } from '../event-history'
 
-export const statuses = [
-  'Delivered',
-  'Queued',
-  'Processing',
-  'RetryScheduled',
-  'Failed',
-  'DeadLetter',
-] as const
 export type Page<T> = { items: T[]; totalCount: number; page: number; pageSize: number }
 export type EventRow = { eventId: string; eventType: string; deliveryCount: number; createdAt: string }
+export type EventDetail = EventRow & { projectId: string; payload: string }
 export type Delivery = {
   deliveryId: string
   eventId: string
@@ -33,6 +26,9 @@ export type Attempt = {
   responseBody: string | null
 }
 export const projectBase = (id: string) => '/projects/' + encodeURIComponent(id)
+
+export const getEvent = (projectId: string, eventId: string, signal: AbortSignal) =>
+  authorized<EventDetail>(projectBase(projectId) + '/events/' + encodeURIComponent(eventId), { signal })
 
 export function listEvents(id: string, signal: AbortSignal, options: Partial<EventQuery> = {}) {
   const { page = 1, pageSize = 5, eventType } = options
@@ -100,13 +96,14 @@ export async function publish(
 
 export function destination(row: Delivery, endpoints: Endpoint[]) {
   const endpoint = endpoints.find((e) => e.endpointId === row.endpointId)
-  if (endpoint?.description) return endpoint.description
-  if (endpoint) {
-    try {
-      return new URL(endpoint.url).host
-    } catch {
-      /* Use the ID for legacy URLs. */
-    }
+  return endpoint ? endpointName(endpoint) : row.endpointId.slice(0, 8)
+}
+
+export function endpointName(endpoint: Endpoint) {
+  if (endpoint.description) return endpoint.description
+  try {
+    return new URL(endpoint.url).host || endpoint.endpointId.slice(0, 8)
+  } catch {
+    return endpoint.endpointId.slice(0, 8)
   }
-  return row.endpointId.slice(0, 8)
 }

@@ -33,7 +33,7 @@ export function CopyId({ value }: { value: string }) {
   )
 }
 
-function Received({ value }: { value: string }) {
+export function Received({ value }: { value: string }) {
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 60000)
@@ -63,11 +63,12 @@ function Received({ value }: { value: string }) {
 
 export function Pager({ data }: { data: { page: number; pageSize: number; totalCount: number } }) {
   const [params, set] = useSearchParams()
+  const { state } = useLocation()
   const pages = Math.ceil(data.totalCount / data.pageSize)
   function change(page: number) {
     const next = new URLSearchParams(params)
     next.set('page', String(page))
-    set(next)
+    set(next, { state })
   }
   return pages > 1 || data.page > 1 ? (
     <div className="pager">
@@ -225,6 +226,7 @@ export function EventsTable({
   const location = useLocation()
   const navigate = useNavigate()
   if (!rows.length) return <EmptyState title="No events recorded yet" />
+  const linkState = showDetails ? { eventsSearch: location.search, eventsHash: location.hash } : undefined
   return (
     <div className="table-scroll event-table">
       <table>
@@ -267,7 +269,7 @@ export function EventsTable({
                       >
                         {open ? <ChevronDown /> : <ChevronRight />}
                       </button>
-                      <Link to={details}>
+                      <Link to={details} state={linkState}>
                         <code>{event.eventType}</code>
                       </Link>
                     </div>
@@ -282,7 +284,7 @@ export function EventsTable({
                     <Received value={event.createdAt} />
                   </td>
                   {showDetails && <td>
-                    <Link className="event-details-link" to={details} aria-label={'Details for ' + event.eventType}>
+                    <Link className="event-details-link" to={details} state={linkState} aria-label={'Details for ' + event.eventType}>
                       Details <ArrowUpRight />
                     </Link>
                   </td>}

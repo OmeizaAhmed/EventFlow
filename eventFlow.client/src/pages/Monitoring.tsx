@@ -1,6 +1,6 @@
 import { Link, useLoaderData, useParams } from 'react-router-dom'
-import { monitoringLoader } from '../overview-loaders'
-import { CopyId, DeliveryTable, Pager } from '../components/Activity'
+import type { deliveryDetailsLoader } from '../overview-loaders'
+import { CopyId, Pager } from '../components/Activity'
 import { StatusBadge } from '../components/Feedback'
 import { projectBase } from '../api/overview'
 
@@ -14,31 +14,9 @@ function Payload({ value }: { value: string }) {
 }
 
 export default function Monitoring() {
-  const data = useLoaderData<typeof monitoringLoader>()
+  const data = useLoaderData<typeof deliveryDetailsLoader>()
   const id = useParams().projectId!
   const base = projectBase(id)
-  if (data.kind === 'deliveries')
-    return (
-      <>
-        <DeliveryTable projectId={id} endpoints={data.endpoints ?? []} rows={data.deliveries.items} />
-        <Pager data={data.deliveries} />
-      </>
-    )
-  if (data.kind === 'event')
-    return (
-      <div className="overview">
-        <section className="panel">
-          <h2>
-            <code>{data.event.eventType}</code>
-          </h2>
-          <CopyId value={data.event.eventId} /> · {new Date(data.event.createdAt).toLocaleString()}
-        </section>
-        <Payload value={data.event.payload} />
-        <h2>Destinations</h2>
-        <DeliveryTable projectId={id} endpoints={data.endpoints ?? []} rows={data.deliveries.items} />
-        <Pager data={data.deliveries} />
-      </div>
-    )
   const { delivery, endpointUrl, payload } = data.detail
   return (
     <div className="overview">

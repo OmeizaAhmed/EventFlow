@@ -5,14 +5,17 @@ export const eventTypeLimit = 100
 
 export type EventQuery = { eventType: string; page: number; pageSize: number }
 
-export function readEventQuery(params: URLSearchParams): EventQuery {
+export function readPaging(params: URLSearchParams) {
   const page = Number(params.get('page'))
   const size = Number(params.get('pageSize'))
   return {
-    eventType: params.get('eventType')?.trim() ?? '',
     page: Number.isInteger(page) && page > 0 ? Math.min(page, maxPage) : 1,
     pageSize: pageSizes.includes(size) ? size : defaultPageSize,
   }
+}
+
+export function readEventQuery(params: URLSearchParams): EventQuery {
+  return { eventType: params.get('eventType')?.trim() ?? '', ...readPaging(params) }
 }
 
 // Changing the filter or page size always starts a new result set.

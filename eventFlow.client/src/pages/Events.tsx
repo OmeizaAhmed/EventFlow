@@ -2,13 +2,14 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useLoaderData, useNavigation, useOutletContext, useRevalidator, useSearchParams } from 'react-router-dom'
 import {
-  Activity, ArrowDownWideNarrow, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight,
+  Activity, ArrowDownWideNarrow, ArrowUpRight,
   ListChecks, RefreshCw, Search, Send, Webhook, X,
 } from 'lucide-react'
 import type { Project } from '../api/client'
 import { projectBase } from '../api/overview'
 import type { eventsLoader } from '../overview-loaders'
-import { eventParams, eventTypeLimit, maxPage, pageSizes } from '../event-history'
+import { eventParams, eventTypeLimit } from '../event-history'
+import { HistoryFooter } from '../components/HistoryFooter'
 import type { EventQuery } from '../event-history'
 import { EventsTable } from '../components/Activity'
 import { Button } from '../components/Controls'
@@ -56,31 +57,6 @@ function EventFilter({ query, update }: QueryProps) {
     </form>
     <span className="event-order"><ArrowDownWideNarrow />Newest first</span>
   </div>
-}
-
-function HistoryFooter({ query, update, total }: QueryProps & { total: number }) {
-  const { page, pageSize } = query
-  const start = (page - 1) * pageSize + 1
-  const end = Math.min(page * pageSize, total)
-  return <footer className="event-footer">
-    <label>Rows per page
-      <span>
-        <select value={pageSize} onChange={e => update({ pageSize: Number(e.target.value) })}>
-          {pageSizes.map(size => <option key={size}>{size}</option>)}
-        </select>
-        <ChevronDown aria-hidden="true" />
-      </span>
-    </label>
-    <nav aria-label="Event history pages">
-      <span role="status">{start.toLocaleString()}–{end.toLocaleString()} of {total.toLocaleString()}</span>
-      <Button aria-label="Previous page" disabled={page === 1} onClick={() => update({ page: page - 1 })}>
-        <ChevronLeft />
-      </Button>
-      <Button aria-label="Next page" disabled={end >= total || page >= maxPage} onClick={() => update({ page: page + 1 })}>
-        <ChevronRight />
-      </Button>
-    </nav>
-  </footer>
 }
 
 function NoEvents({ projectId }: { projectId: string }) {
@@ -163,7 +139,7 @@ export default function Events() {
           </p>}
           <EventsTable projectId={project.projectId} endpoints={endpoints ?? []} rows={events.items}
             expandFirst showDetails />
-          <HistoryFooter query={query} update={update} total={events.totalCount} />
+          <HistoryFooter label="Event history pages" query={query} update={update} total={events.totalCount} />
         </>}
         {events?.items.length === 0 && <NoResults query={query} update={update} total={events.totalCount} />}
       </section>
