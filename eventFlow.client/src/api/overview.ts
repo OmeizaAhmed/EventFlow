@@ -78,8 +78,6 @@ export const subscribe = (id: string, endpoint: string, eventType: string) =>
     endpointPath(id, endpoint) + '/subscriptions',
     jsonPost({ eventType }),
   )
-export const invite = (id: string, email: string, role: string) =>
-  authorized(projectBase(id) + '/members', jsonPost({ email, role }))
 
 export async function publish(
   id: string,

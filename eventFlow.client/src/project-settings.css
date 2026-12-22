@@ -1,0 +1,73 @@
+.project-settings { container-type: inline-size; }
+.project-settings .panel { padding: 1.25em; }
+.project-settings h2 { font-size: 1.3em; letter-spacing: -.025em; }
+.settings-identity, .settings-section {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1.25em;
+}
+.settings-name, .settings-identity dd, .settings-section h2, .settings-section a {
+  display: flex;
+  align-items: center;
+  gap: .7em;
+}
+.settings-name { gap: 1em; }
+.settings-name .project-tile { width: 3.8em; height: 3.8em; border-radius: var(--radius-panel); }
+.settings-name h2 { font-size: 1.42em; min-width: 0; }
+.settings-name .badge { font-size: .9em; border-radius: 2em; padding: .16em .7em; gap: .5em; }
+.settings-name .badge i { width: .55em; height: .55em; }
+.settings-identity dl {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(25em, 1.65fr) 1fr .85fr;
+  gap: 1em;
+  border-top: 1px solid var(--border);
+  padding-top: 1.25em;
+}
+.settings-identity dt { font-size: .9em; font-weight: 500; }
+.settings-identity dd { min-height: 40px; }
+.settings-identity dl > div:first-child dd { gap: .25em; }
+.settings-identity code { font-size: .95em; }
+.settings-identity dd svg { width: 1.2em; height: 1.2em; }
+.settings-section h2 { gap: .6em; }
+.settings-section h2 svg { width: 1.25em; height: 1.25em; color: var(--link); }
+.settings-section p { margin-top: .6em; }
+.settings-section a { min-height: 44px; gap: .45em; font-weight: 500; }
+.settings-section a svg { width: 1.05em; height: 1.05em; }
+.settings-danger { border-color: color-mix(in srgb, var(--danger) 55%, var(--surface)); }
+.settings-danger h2, .settings-danger h2 svg, .settings-danger .button { color: var(--danger); }
+.settings-danger .button { border-color: var(--danger); }
+.settings-danger .button:hover:enabled { background: var(--Failed-bg); }
+.project-settings dialog { font-size: .9375rem; }
+.project-settings .actions { flex-wrap: wrap; }
+@container (max-width: 48em) {
+  .settings-identity dl { grid-template-columns: 1fr 1fr; }
+  .settings-identity dl > div:first-child { grid-column: 1 / -1; }
+  .settings-identity dl > div:last-child { padding-left: 1em; border-left: 1px solid var(--border); }
+}
+@container (max-width: 42em) {
+  .project-settings .overview-heading h1 { font-size: 1.5rem; }
+  .project-settings .settings-refresh { width: 44px; }
+  .settings-refresh span { display: none; }
+  .project-settings .panel { grid-template-columns: minmax(0, 1fr); gap: 1em; padding: 1em; }
+  .settings-name { gap: .8em; }
+  .settings-name .project-tile { width: 3em; height: 3em; }
+  .settings-name h2 { font-size: 1.15em; }
+  .settings-identity dl { grid-row: 2; padding-top: .85em; gap: .85em; }
+  .settings-identity dl > div:first-child { padding-bottom: .5em; border-bottom: 1px solid var(--border); }
+  .settings-identity dl > div:first-child dd { justify-content: space-between; gap: 0; }
+  .settings-identity code { font-size: .8125rem; }
+  .settings-identity dd { min-height: 30px; gap: .5em; }
+  .settings-identity .icon-button { min-height: 44px; width: 44px; }
+  .settings-section p { color: var(--muted); }
+  .settings-section a { justify-self: start; margin-block: -.55em; }
+}
+@container (max-width: 330px) {
+  .settings-name { gap: .5em; }
+  .settings-identity code { font-size: .75rem; }
+  .settings-name .project-tile { width: 2.5em; height: 2.5em; }
+  .settings-identity dl { grid-template-columns: auto minmax(0, 1fr); }
+  .settings-identity dl > div:last-child { padding-left: .7em; }
+  .settings-identity dd { gap: .35em; }
+}

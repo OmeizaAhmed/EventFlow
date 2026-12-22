@@ -1,13 +1,12 @@
 import { useState } from 'react'
 import { Link, useOutlet, useLoaderData, useLocation, useNavigation, useRouteLoaderData } from 'react-router-dom'
-import type { keyActivityLoader, deliveriesLoader, deliveryDetailsLoader, endpointDetailsLoader, endpointsLoader, eventDetailsLoader, eventsLoader, overviewLoader } from '../overview-loaders'
+import type { membersLoader, projectActivityLoader, deliveriesLoader, deliveryDetailsLoader, endpointDetailsLoader, endpointsLoader, eventDetailsLoader, eventsLoader, overviewLoader } from '../overview-loaders'
 import { workspaceLoader } from '../routes'
 import { PageError } from '../components/RouteError'
 import { Sidebar } from '../components/Sidebar'
 import { DashboardHeader } from '../components/DashboardHeader'
 import { destinations } from '../components/navigation'
 import { Drawer, Modal } from '../components/Overlay'
-import { EmptyState } from '../components/Feedback'
 import { OverviewAction } from '../components/OverviewAction'
 import { canManageSetup } from '../overview-model'
 
@@ -17,7 +16,9 @@ export default function Workspace() {
   const navigation = useNavigation()
   const [panel, setPanel] = useState<'menu' | 'projects' | 'invite' | null>(null)
   const outlet = useOutlet(project)
-  const keys = useRouteLoaderData<typeof keyActivityLoader>('api-keys')
+  const members = useRouteLoaderData<typeof membersLoader>('members')
+  const settings = useRouteLoaderData<typeof projectActivityLoader>('settings')
+  const keys = useRouteLoaderData<typeof projectActivityLoader>('api-keys')
   const overview = useRouteLoaderData<typeof overviewLoader>('overview')
   const history = useRouteLoaderData<typeof eventsLoader>('events')
   const endpoints = useRouteLoaderData<typeof endpointsLoader>('endpoints')
@@ -37,15 +38,13 @@ export default function Workspace() {
   const close = () => setPanel(null)
   const invite = overview && canManageSetup(project.role) ? () => setPanel('invite') : undefined
   const sidebar = <Sidebar project={project} active={active} close={close} switchProject={() => setPanel('projects')}
-    deadLetters={keys?.deadLetters ?? endpointDetails?.deadLetters ?? endpoints?.deadLetters ?? deliveryDetails?.deadLetters ?? deliveries?.deadLetters ?? eventDetails?.deadLetters ?? history?.deadLetters ?? overview?.groups.find(group => group.status === 'DeadLetter')?.result?.totalCount} />
+    deadLetters={settings?.deadLetters ?? members?.deadLetters ?? keys?.deadLetters ?? endpointDetails?.deadLetters ?? endpoints?.deadLetters ?? deliveryDetails?.deadLetters ?? deliveries?.deadLetters ?? eventDetails?.deadLetters ?? history?.deadLetters ?? overview?.groups.find(group => group.status === 'DeadLetter')?.result?.totalCount} />
   return <div className="shell"><a className="skip" href="#workspace">Skip to content</a>
     <aside>{sidebar}</aside>
     <div className="workspace"><DashboardHeader user={user} project={project} title={title} endpoint={endpointDetails?.endpoint}
       openMenu={() => setPanel('menu')} invite={invite} />
       <main id="workspace" tabIndex={-1} aria-busy={navigation.state !== 'idle'}>
-        {!['/members', '/settings'].includes(path) ? <div key={project.projectId}>{outlet}</div>
-          : <><h1>{title}</h1><EmptyState title="View in development"><p>The {active.toLowerCase()} view is planned for a later phase.</p>
-              <Link to={'/projects/' + project.projectId}>Back to overview</Link></EmptyState></>}
+        <div key={project.projectId}>{outlet}</div>
       </main></div>
     {panel === 'menu' && <Drawer title="Navigation" onClose={close}>{sidebar}</Drawer>}
     {panel === 'invite' && invite && <OverviewAction key={project.projectId} action="Invite member"

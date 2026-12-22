@@ -1,6 +1,7 @@
 import type { ActionFunctionArgs, LoaderFunctionArgs } from 'react-router-dom'
 import { ApiError, authorized } from './api/client'
 import { deliveryPath, getEvent, listEvents, listDeliveries, listEndpoints, replayDelivery } from './api/overview'
+import { listMembers } from './api/members'
 import { getEndpoint } from './api/endpoints'
 import { endpointView } from './endpoint-details'
 import { readDeliveryQuery, statuses, validId } from './delivery-history'
@@ -76,13 +77,24 @@ export function eventDetailsLoader({ params, request }: LoaderFunctionArgs) {
   })
 }
 
-// Route loaders run in parallel. Wait for Workspace to check the role before reading key metadata.
-export function keyActivityLoader({ params, request }: LoaderFunctionArgs) {
+// Settings and API keys use workspace project data and only need the sidebar count here.
+export function projectActivityLoader({ params, request }: LoaderFunctionArgs) {
   return guarded(request, async () => {
     const deadLetters = await optional(listDeliveries(params.projectId!, request.signal, {
       status: 'DeadLetter', pageSize: '1',
     }))
     return { deadLetters: deadLetters?.totalCount }
+  })
+}
+
+export function membersLoader({ params, request }: LoaderFunctionArgs) {
+  const id = params.projectId!
+  return guarded(request, async () => {
+    const [roster, deadLetters] = await Promise.all([
+      optional(listMembers(id, request.signal)),
+      optional(listDeliveries(id, request.signal, { status: 'DeadLetter', pageSize: '1' })),
+    ])
+    return { members: roster?.members, deadLetters: deadLetters?.totalCount }
   })
 }
 

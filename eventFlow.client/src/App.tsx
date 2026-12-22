@@ -12,16 +12,18 @@ import Events from './pages/Events'
 import EventDetails from './pages/EventDetails'
 import Deliveries from './pages/Deliveries'
 import DeliveryDetails from './pages/DeliveryDetails'
+import ProjectSettings from './pages/ProjectSettings'
+import Members from './pages/Members'
 import ApiKeys from './pages/ApiKeys'
 import Endpoints from './pages/Endpoints'
 import EndpointDetails from './pages/EndpointDetails'
-import { keyActivityLoader, overviewLoader, eventsLoader, eventDetailsLoader, deliveriesLoader, deliveryDetailsLoader, endpointsLoader, endpointDetailsLoader, replayAction } from './overview-loaders'
+import { membersLoader, projectActivityLoader, overviewLoader, eventsLoader, eventDetailsLoader, deliveriesLoader, deliveryDetailsLoader, endpointsLoader, endpointDetailsLoader, replayAction } from './overview-loaders'
 import { hasSessionHint } from './api/client'
 import { accessAction, createProjectAction, invitationAction, invitationLoader, logoutAction, workspaceLoader } from './routes'
 
 // These directories filter and sort the complete list locally.
 const revalidateWorkspace: ShouldRevalidateFunction = ({ currentUrl, nextUrl, formMethod, defaultShouldRevalidate }) =>
-  !formMethod && currentUrl.pathname === nextUrl.pathname && /\/(endpoints|api-keys)\/?$/.test(currentUrl.pathname) &&
+  !formMethod && currentUrl.pathname === nextUrl.pathname && /\/(endpoints|api-keys|members)\/?$/.test(currentUrl.pathname) &&
   currentUrl.search !== nextUrl.search ? false : defaultShouldRevalidate
 
 const router = createBrowserRouter([{ errorElement: <RouteError />, hydrateFallbackElement: <Skeleton />, children: [
@@ -36,20 +38,26 @@ const router = createBrowserRouter([{ errorElement: <RouteError />, hydrateFallb
     shouldRevalidate: ({ currentUrl, nextUrl, formMethod, defaultShouldRevalidate }) =>
       !formMethod && currentUrl.search !== nextUrl.search ? false : defaultShouldRevalidate,
   },
-  { path: 'projects/:projectId', element: <Workspace />, loader: workspaceLoader, shouldRevalidate: revalidateWorkspace, children: [
-    { id: 'overview', index: true, element: <ProjectOverview />, loader: overviewLoader },
-    { id: 'events', path: 'events', element: <Events />, loader: eventsLoader },
-    { id: 'event-details', path: 'events/:eventId', element: <EventDetails />, loader: eventDetailsLoader },
-    { id: 'deliveries', path: 'deliveries', element: <Deliveries />, loader: deliveriesLoader },
-    { id: 'delivery-details', path: 'deliveries/:deliveryId', element: <DeliveryDetails />,
-      loader: deliveryDetailsLoader, action: replayAction },
-    { id: 'endpoints', path: 'endpoints', element: <Endpoints />, loader: endpointsLoader,
-      shouldRevalidate: revalidateWorkspace },
-    { id: 'endpoint-details', path: 'endpoints/:endpointId', element: <EndpointDetails />, loader: endpointDetailsLoader },
-    { id: 'api-keys', path: 'api-keys', element: <ApiKeys />, loader: keyActivityLoader,
-      shouldRevalidate: revalidateWorkspace },
-    ...['members','settings'].map(path => ({ path, element: null })),
-  ] },
+  { id: 'workspace', path: 'projects/:projectId', element: <Workspace />, loader: workspaceLoader,
+    // Refresh the project role and status when entering settings from a cached workspace.
+    shouldRevalidate: args => /\/settings\/?$/.test(args.nextUrl.pathname) || revalidateWorkspace(args),
+    children: [
+      { id: 'overview', index: true, element: <ProjectOverview />, loader: overviewLoader },
+      { id: 'events', path: 'events', element: <Events />, loader: eventsLoader },
+      { id: 'event-details', path: 'events/:eventId', element: <EventDetails />, loader: eventDetailsLoader },
+      { id: 'deliveries', path: 'deliveries', element: <Deliveries />, loader: deliveriesLoader },
+      { id: 'delivery-details', path: 'deliveries/:deliveryId', element: <DeliveryDetails />,
+        loader: deliveryDetailsLoader, action: replayAction },
+      { id: 'endpoints', path: 'endpoints', element: <Endpoints />, loader: endpointsLoader,
+        shouldRevalidate: revalidateWorkspace },
+      { id: 'endpoint-details', path: 'endpoints/:endpointId', element: <EndpointDetails />, loader: endpointDetailsLoader },
+      { id: 'api-keys', path: 'api-keys', element: <ApiKeys />, loader: projectActivityLoader,
+        shouldRevalidate: revalidateWorkspace },
+      { id: 'members', path: 'members', element: <Members />, loader: membersLoader,
+        shouldRevalidate: revalidateWorkspace },
+      { id: 'settings', path: 'settings', element: <ProjectSettings />, loader: projectActivityLoader },
+    ],
+  },
 ] }])
 
 export default function App() {

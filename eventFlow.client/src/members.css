@@ -1,0 +1,160 @@
+.members-page { container-type: inline-size; }
+.member-tabs, .member-tabs a, .member-filters, .member-identity, .member-actions,
+.member-role, .member-directory th button, .invitation-table .error-text, .expiry-hint,
+.invitation-note, .member-metadata dd {
+  display: flex;
+  align-items: center;
+  gap: .7em;
+}
+.member-tabs { border-bottom: 1px solid var(--border); flex-wrap: wrap; row-gap: 0; }
+.member-tabs a {
+  padding: .55em .8em;
+  min-height: 44px;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+  color: var(--text);
+}
+.member-tabs a[aria-current] { color: var(--link); border-color: currentColor; font-weight: 600; }
+.member-tabs a span { font-size: .93em; font-weight: 600; padding: 0 .8em; background: var(--selected); border-radius: 2em; }
+.member-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.member-toolbar .event-filter { width: min(100%, 34em); padding-right: .8em; }
+.member-toolbar .member-filter-toggle, .member-filters .member-sort { display: none; }
+.member-filters { gap: 1.2em; }
+.member-filters > div { position: relative; }
+.member-filters select {
+  appearance: none;
+  width: 11em;
+  min-height: max(44px, 2.65em);
+  padding: .4em 2.4em .4em .9em;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  cursor: pointer;
+}
+.member-filters > div svg { position: absolute; right: .8em; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.member-directory th {
+  background: color-mix(in srgb, var(--selected) 68%, var(--surface));
+  color: var(--text);
+  font-weight: 600;
+  font-size: .96em;
+  padding: 0 .6em;
+}
+.member-directory th button, .invitation-table .error-text { min-height: 44px; gap: .5em; }
+.member-directory td { padding: .62em .6em; }
+.member-directory :is(td, th):first-child { padding-left: 1.25em; }
+.member-directory :is(td, th):last-child { padding-right: 1em; }
+.member-directory tbody tr:hover { background: var(--hover); }
+.member-directory .badge { font-size: .9em; border-radius: 2em; padding: .17em .72em; gap: .5em; }
+.member-directory .badge i { width: .55em; height: .55em; }
+.invitation-table .badge { color: var(--Processing-text); background: var(--Processing-bg); }
+.member-table { table-layout: fixed; }
+.member-table th:first-child { width: 30%; }
+.member-table th:nth-child(2) { width: 19%; }
+.member-table th:nth-child(3) { width: 17%; }
+.member-table th:last-child { width: 10.5em; }
+.member-identity strong { font-weight: 600; min-width: 0; }
+.member-initials {
+  display: grid;
+  place-items: center;
+  width: 2.5em;
+  height: 2.5em;
+  flex: none;
+  font-weight: 600;
+  background: var(--selected);
+  border-radius: 50%;
+}
+.member-you { font-size: .86em; padding: .11em .6em; font-weight: 500; background: var(--Queued-bg); border-radius: var(--radius-control); }
+.member-role svg { width: 1.25em; height: 1.25em; }
+.member-actions { gap: .9em; }
+.member-actions:not(:has(.row-actions)) { padding-right: calc(40px + .9em); }
+.member-actions .event-details-link { color: var(--link); }
+.member-actions .event-details-link:hover, .invitation-table .error-text:hover { text-decoration: underline; }
+.invitation-table td > span:first-child:not(.member-role, .badge) { display: none; }
+.invitation-table code { font-size: .97em; }
+.invitation-table .error-text { margin-left: auto; }
+.expiry-hint { font-size: .9em; color: var(--RetryScheduled-text); gap: .4em; }
+.expiry-hint svg { width: 1.15em; height: 1.15em; }
+.invitation-note { color: var(--muted); font-size: .95em; }
+.members-page dialog { font-size: .9375rem; }
+.members-page .actions { flex-wrap: wrap; }
+.member-metadata { display: grid; gap: 1em; grid-template-columns: minmax(0, 1fr); }
+.member-metadata dd { justify-content: space-between; gap: 4px; }
+.member-metadata dt { font-size: .92em; }
+@container (max-width: 62em) {
+  .member-directory :is(th, td) { padding-inline: .25em; }
+  .member-role { gap: .4em; }
+  .invitation-table .copy-id button { width: 32px; }
+}
+@container (max-width: 56em) {
+  .invitation-table, .invitation-table tbody { display: block; }
+  .invitation-table thead { display: none; }
+  .invitation-table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 12px 14px;
+    align-items: start;
+    gap: 10px;
+    border-top: 1px solid var(--border);
+  }
+  .member-directory .invitation-table td { padding: 0; border: 0; }
+  .invitation-table td > span:first-child:not(.member-role, .badge) { display: block; color: var(--muted); font-size: .9em; }
+  .invitation-table td:nth-child(3) { grid-area: 1 / 1; align-self: center; }
+  .invitation-table td:nth-child(4) { grid-area: 1 / 2; justify-self: end; }
+  .invitation-table td:last-child { grid-column: 1 / -1; }
+  .invitation-table td:last-child:empty { display: none; }
+  .invitation-table .copy-id button { width: 40px; }
+  .member-filters[data-pending="true"] .member-sort { display: flex; }
+}
+@container (max-width: 46em) {
+  .members-page .overview-heading, .members-page .overview-actions { gap: 8px; }
+  .members-page .overview-actions { width: auto; margin-left: auto; }
+  .members-page .overview-actions .button { padding-inline: .72em; gap: 5px; }
+  .members-page .endpoint-refresh { width: 44px; }
+  .members-page .endpoint-refresh span { display: none; }
+  .members-page .overview-heading h1 { font-size: 1.5rem; }
+  .member-tabs { gap: 1em; }
+  .member-tabs a { padding-inline: .3em; gap: .55em; }
+  .member-toolbar { padding: 14px 12px; gap: 10px; }
+  .member-toolbar .member-filter-toggle { display: flex; position: relative; width: 44px; }
+  .member-filter-toggle i { position: absolute; width: 7px; height: 7px; border-radius: 50%; background: var(--link); top: 5px; right: 5px; }
+  .member-filters { display: none; grid-column: 1 / -1; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(9em, 1fr)); }
+  .member-filters[data-expanded="true"] { display: grid; }
+  .member-filters select { width: 100%; }
+  .member-filters[data-expanded] .member-sort { display: flex; grid-column: 1 / -1; }
+  .member-table, .member-table tbody { display: block; }
+  .member-table thead { display: none; }
+  .member-table tr {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    padding: 0 10px 0 4.6em;
+    border-top: 1px solid var(--border);
+  }
+  .member-directory .member-table td { padding: 0; border: 0; min-width: 0; }
+  .member-table td:first-child { grid-area: 1 / 1 / 2 / 3; padding-right: 4px; min-height: 40px; align-content: center; }
+  .member-identity { gap: .55em; font-size: 1.06em; }
+  .member-initials { position: absolute; left: .9em; top: 50%; transform: translateY(-50%); }
+  .member-table td:nth-child(2), .member-table td:nth-child(4) { color: var(--muted); font-size: .93em; }
+  .member-table td:nth-child(2) { grid-area: 2 / 1; }
+  .member-table td:first-child, .member-table td:nth-child(3) { padding-top: 6px; }
+  .member-table td:nth-child(2), .member-table td:nth-child(4) { padding-bottom: 6px; }
+  .member-role svg { display: none; }
+  .member-table td:nth-child(3) { grid-area: 1 / 3; justify-self: end; }
+  .member-table td:nth-child(4) { grid-area: 2 / 2; }
+  .member-table time::before { content: '·'; padding-inline: .4em; }
+  .member-table td:last-child, .member-table .member-actions { display: contents; }
+  .member-actions .event-details-link { grid-area: 2 / 3 / 3 / -1; gap: .2em; }
+  .member-actions .row-actions { grid-area: 1 / 4; margin-right: -6px; }
+  .member-table tr:not(:has(.row-actions)) td:nth-child(3) { margin-right: 34px; }
+}
+@container (max-width: 345px) {
+  .member-tabs { gap: 6px; font-size: .94em; }
+  .member-tabs a { gap: .35em; padding-inline: .2em; }
+  .member-tabs a span { padding-inline: .6em; }
+  .member-table tr { padding-left: 10px; }
+  .member-initials { display: none; }
+  .members-page .overview-heading h1 { font-size: 1.3rem; }
+  .members-page .overview-actions .button { padding-inline: .5em; }
+  .member-toolbar .event-filter > svg { display: none; }
+}
