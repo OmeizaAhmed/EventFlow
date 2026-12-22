@@ -42,13 +42,15 @@ function FormattedPayload({ lines }: { lines: PayloadLine[] }) {
   return rows
 }
 
-export function EventPayload({ value }: { value: string }) {
+export function EventPayload({ value, defaultOpen = true }: { value: string; defaultOpen?: boolean }) {
   const notify = useToast()
   const id = useId()
-  const [open, setOpen] = useState(true)
+  const [expanded, setExpanded] = useState<boolean | null>(defaultOpen ? true : null)
+  const open = expanded === true
+  const mounted = expanded !== null
   const [raw, setRaw] = useState(false)
-  const payload = useMemo(() => preparePayload(value), [value])
-  const canFormat = 'lines' in payload
+  const payload = useMemo(() => mounted ? preparePayload(value) : null, [mounted, value])
+  const canFormat = payload !== null && 'lines' in payload
   const showRaw = raw || !canFormat
 
   async function copy() {
@@ -62,7 +64,7 @@ export function EventPayload({ value }: { value: string }) {
   return <section className="activity-panel event-payload">
     <header>
       <h2>
-        <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+        <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setExpanded(!open)}>
           {open ? <ChevronDown /> : <ChevronRight />}Event payload
         </button>
       </h2>
@@ -70,13 +72,13 @@ export function EventPayload({ value }: { value: string }) {
         <button type="button" aria-pressed={!showRaw} disabled={!canFormat} onClick={() => setRaw(false)}>Formatted</button>
         <button type="button" aria-pressed={showRaw} onClick={() => setRaw(true)}>Raw</button>
       </div>}
-      <button type="button" className="payload-copy" onClick={copy}><Copy />Copy</button>
+      {(open || defaultOpen) && <button type="button" className="payload-copy" onClick={copy}><Copy />Copy</button>}
     </header>
     <div id={id} hidden={!open}>
-      {!canFormat && <p role="status">{payload.reason}</p>}
-      <div className="payload-code" tabIndex={0} role="region" aria-label="Event payload content">
+      {payload && !canFormat && <p role="status">{payload.reason}</p>}
+      {mounted && <div className="payload-code" tabIndex={0} role="region" aria-label="Event payload content">
         {showRaw ? <pre>{value}</pre> : <FormattedPayload lines={payload.lines} />}
-      </div>
+      </div>}
     </div>
   </section>
 }

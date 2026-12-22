@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { Activity, ArrowUpRight, ChevronDown, ChevronRight, Copy, Webhook } from 'lucide-react'
+import { Activity, ArrowUpRight, Check, ChevronDown, ChevronRight, Copy, Webhook } from 'lucide-react'
 import { ApiError } from '../api/client'
 import { destination, listDeliveries, projectBase } from '../api/overview'
 import type { Delivery, Endpoint, EventRow, Page } from '../api/overview'
@@ -10,27 +10,35 @@ import { EmptyState, Skeleton, StatusBadge } from './Feedback'
 import { useToast } from './toast-context'
 import { message } from '../routes'
 
-export function CopyId({ value }: { value: string }) {
+export function CopyButton({ value, label, success }: { value: string; label: string; success: string }) {
   const notify = useToast()
-  return (
-    <span className="copy-id">
-      <code>{value.slice(0, 8)}</code>
-      <button
-        className="icon-button"
-        aria-label={'Copy ID ' + value}
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(value)
-            notify('ID copied')
-          } catch {
-            notify('Copy unavailable')
-          }
-        }}
-      >
-        <Copy />
-      </button>
-    </span>
-  )
+  const [copied, setCopied] = useState<string | null>(null)
+  useEffect(() => {
+    if (copied === null) return
+    const timer = window.setTimeout(() => setCopied(null), 2000)
+    return () => window.clearTimeout(timer)
+  }, [copied])
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(value)
+      setCopied(value)
+    } catch {
+      setCopied(null)
+      notify('Copy unavailable')
+    }
+  }
+  return <button type="button" className="icon-button" aria-label={label} onClick={copy}>
+    {copied === value ? <Check /> : <Copy />}
+    <span className="sr-only" role="status">{copied === value ? success : ''}</span>
+  </button>
+}
+
+export function CopyId({ value, to }: { value: string; to?: string }) {
+  const short = <code>{value.slice(0, 8)}</code>
+  return <span className="copy-id">
+    {to ? <Link to={to}>{short}<ArrowUpRight /></Link> : short}
+    <CopyButton value={value} label={'Copy ID ' + value} success="ID copied" />
+  </span>
 }
 
 export function Received({ value }: { value: string }) {

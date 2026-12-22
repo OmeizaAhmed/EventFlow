@@ -6,11 +6,16 @@ import { CopyId, Received } from './Activity'
 import { DataTable } from './DataTable'
 import { EmptyState, StatusBadge } from './Feedback'
 
-type Props = { projectId: string; rows: Delivery[]; endpoints: Endpoint[] }
+type Props = { projectId: string; rows: Delivery[]; endpoints: Endpoint[]; fixedEndpoint?: string }
 
-export function DeliveryHistory({ projectId, rows, endpoints }: Props) {
+export function DeliveryHistory({ projectId, rows, endpoints, fixedEndpoint }: Props) {
   const base = projectBase(projectId)
   const { search } = useLocation()
+  const filters = new URLSearchParams(search)
+  if (fixedEndpoint) {
+    filters.delete('tab')
+    filters.set('endpointId', fixedEndpoint)
+  }
   return <div className="delivery-table">
     <DataTable label="Delivery history" rows={rows} rowKey={row => row.deliveryId}
       empty={<EmptyState title="No deliveries recorded" />}
@@ -28,7 +33,7 @@ export function DeliveryHistory({ projectId, rows, endpoints }: Props) {
         { key: 'created', heading: 'Created', cell: row => <Received value={row.createdAt} /> },
         { key: 'inspect', heading: 'Delivery details', hideHeading: true, cell: row =>
           <Link className="event-details-link" to={base + '/deliveries/' + row.deliveryId}
-            state={{ deliveriesSearch: search }} aria-label={'Inspect ' + destination(row, endpoints) + ' delivery ' + row.deliveryId.slice(0, 8)}>
+            state={{ deliveriesSearch: filters.toString() }} aria-label={'Inspect ' + destination(row, endpoints) + ' delivery ' + row.deliveryId.slice(0, 8)}>
             Inspect <ArrowUpRight />
           </Link> },
       ]} />

@@ -1,4 +1,5 @@
 import { createBrowserRouter, redirect, RouterProvider } from 'react-router-dom'
+import type { ShouldRevalidateFunction } from 'react-router-dom'
 import { Skeleton } from './components/Feedback'
 import { RouteError } from './components/RouteError'
 import { ToastProvider } from './components/ToastProvider'
@@ -10,10 +11,18 @@ import ProjectOverview from './pages/ProjectOverview'
 import Events from './pages/Events'
 import EventDetails from './pages/EventDetails'
 import Deliveries from './pages/Deliveries'
-import Monitoring from './pages/Monitoring'
-import { overviewLoader, eventsLoader, eventDetailsLoader, deliveriesLoader, deliveryDetailsLoader } from './overview-loaders'
+import DeliveryDetails from './pages/DeliveryDetails'
+import ApiKeys from './pages/ApiKeys'
+import Endpoints from './pages/Endpoints'
+import EndpointDetails from './pages/EndpointDetails'
+import { keyActivityLoader, overviewLoader, eventsLoader, eventDetailsLoader, deliveriesLoader, deliveryDetailsLoader, endpointsLoader, endpointDetailsLoader, replayAction } from './overview-loaders'
 import { hasSessionHint } from './api/client'
 import { accessAction, createProjectAction, invitationAction, invitationLoader, logoutAction, workspaceLoader } from './routes'
+
+// These directories filter and sort the complete list locally.
+const revalidateWorkspace: ShouldRevalidateFunction = ({ currentUrl, nextUrl, formMethod, defaultShouldRevalidate }) =>
+  !formMethod && currentUrl.pathname === nextUrl.pathname && /\/(endpoints|api-keys)\/?$/.test(currentUrl.pathname) &&
+  currentUrl.search !== nextUrl.search ? false : defaultShouldRevalidate
 
 const router = createBrowserRouter([{ errorElement: <RouteError />, hydrateFallbackElement: <Skeleton />, children: [
   { index: true, loader: () => redirect(hasSessionHint() ? '/projects' : '/login') },
@@ -27,13 +36,19 @@ const router = createBrowserRouter([{ errorElement: <RouteError />, hydrateFallb
     shouldRevalidate: ({ currentUrl, nextUrl, formMethod, defaultShouldRevalidate }) =>
       !formMethod && currentUrl.search !== nextUrl.search ? false : defaultShouldRevalidate,
   },
-  { path: 'projects/:projectId', element: <Workspace />, loader: workspaceLoader, children: [
+  { path: 'projects/:projectId', element: <Workspace />, loader: workspaceLoader, shouldRevalidate: revalidateWorkspace, children: [
     { id: 'overview', index: true, element: <ProjectOverview />, loader: overviewLoader },
     { id: 'events', path: 'events', element: <Events />, loader: eventsLoader },
     { id: 'event-details', path: 'events/:eventId', element: <EventDetails />, loader: eventDetailsLoader },
     { id: 'deliveries', path: 'deliveries', element: <Deliveries />, loader: deliveriesLoader },
-    { path: 'deliveries/:deliveryId', element: <Monitoring />, loader: deliveryDetailsLoader },
-    ...['api-keys','endpoints','members','settings'].map(path => ({ path, element: null })),
+    { id: 'delivery-details', path: 'deliveries/:deliveryId', element: <DeliveryDetails />,
+      loader: deliveryDetailsLoader, action: replayAction },
+    { id: 'endpoints', path: 'endpoints', element: <Endpoints />, loader: endpointsLoader,
+      shouldRevalidate: revalidateWorkspace },
+    { id: 'endpoint-details', path: 'endpoints/:endpointId', element: <EndpointDetails />, loader: endpointDetailsLoader },
+    { id: 'api-keys', path: 'api-keys', element: <ApiKeys />, loader: keyActivityLoader,
+      shouldRevalidate: revalidateWorkspace },
+    ...['members','settings'].map(path => ({ path, element: null })),
   ] },
 ] }])
 

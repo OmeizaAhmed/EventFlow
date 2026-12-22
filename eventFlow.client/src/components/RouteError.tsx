@@ -6,8 +6,12 @@ import { ThemeSwitcher } from './ThemeSwitcher'
 
 export function RouteError() {
   const error = useRouteError()
-  const retry = useRevalidator()
   const status = error instanceof ApiError || isRouteErrorResponse(error) ? error.status : 0
+  return <PageError status={status} />
+}
+
+export function PageError({ status }: { status: number }) {
+  const retry = useRevalidator()
   const title = status === 403 ? 'Access restricted' : status === 404 ? 'Page unavailable' :
     status >= 500 ? 'Server unavailable' : 'Connection interrupted'
   return <main className="access-page"><header><Link to="/" className="wordmark">EventFlow</Link><ThemeSwitcher /></header>

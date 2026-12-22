@@ -32,6 +32,14 @@ database. The API uses Windows DPAPI to protect its data protection keys. The
 React client also requires Node.js 20.19+ on the 20.x line, or Node.js 22.12+,
 and npm.
 
+After the initial database, certificate and JWT setup below, run `.\start.cmd`
+from the repository root to start the API and React client together. You can
+also double-click `start.cmd` if your settings are available outside the current
+terminal, for example through .NET user secrets. The launcher runs `npm ci`
+when `eventFlow.client/node_modules` is missing. Once you see “EventFlow is ready”,
+open [EventFlow](http://localhost:5173). Press Ctrl+C in the launcher terminal
+to stop both services and answer Y if Windows asks to terminate the batch job.
+
 From the repository root, point the API at your development database and
 configure JWT signing. These settings apply to the current PowerShell session.
 Use .NET user secrets if you want the settings to persist between sessions.

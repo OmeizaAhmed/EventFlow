@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ChevronRight, Menu, UserPlus } from 'lucide-react'
 import type { Project, User } from '../api/client'
+import { endpointName, projectBase } from '../api/overview'
+import type { Endpoint } from '../api/overview'
 import { ThemeSwitcher } from './ThemeSwitcher'
 import { Drawer } from './Overlay'
 import { SignOut } from './SignOut'
@@ -23,8 +25,8 @@ export function AccountControls({ user }: { user: User }) {
   </>
 }
 
-type Props = { project: Project; title: string; user: User; openMenu: () => void; invite?: () => void }
-export function DashboardHeader({ project, title, user, openMenu, invite }: Props) {
+type Props = { project: Project; endpoint?: Endpoint; title: string; user: User; openMenu: () => void; invite?: () => void }
+export function DashboardHeader({ project, endpoint, title, user, openMenu, invite }: Props) {
   const { state } = useLocation()
   return <header className="dashboard-header">
     <button className="icon-button mobile-menu" aria-label="Open navigation" onClick={openMenu}><Menu /></button>
@@ -44,7 +46,12 @@ export function DashboardHeader({ project, title, user, openMenu, invite }: Prop
             search: state?.deliveriesSearch }}>Deliveries</Link>
           <ChevronRight />
         </>}
-        <span aria-current="page">{title}</span>
+        {endpoint && <>
+          <Link className="events-crumb" to={{ pathname: projectBase(project.projectId) + '/endpoints',
+            search: state?.endpointsSearch }}>Endpoints</Link>
+          <ChevronRight />
+        </>}
+        <span aria-current="page">{endpoint ? endpointName(endpoint) : title}</span>
       </>}
     </nav>
     {invite && <button className="invite-member" onClick={invite} aria-label="Invite member" aria-haspopup="dialog">

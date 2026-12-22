@@ -77,7 +77,7 @@ export async function logout() {
   rememberSession(false)
 }
 
-export async function authorized<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function authorizedResponse(path: string, init: RequestInit) {
   const token = accessToken ?? await refresh()
   init.signal?.throwIfAborted()
   const send = (bearer: string) => {
@@ -86,15 +86,23 @@ export async function authorized<T>(path: string, init: RequestInit = {}): Promi
     return request(path, { ...init, headers })
   }
   try {
-    return await (await send(token)).json()
+    return await send(token)
   } catch (error) {
     if (!(error instanceof ApiError) || error.status !== 401) throw error
     init.signal?.throwIfAborted()
     if (accessToken === token) accessToken = null
     const renewed = accessToken ?? await refresh()
     init.signal?.throwIfAborted()
-    return (await send(renewed)).json()
+    return send(renewed)
   }
+}
+
+export async function authorized<T>(path: string, init: RequestInit = {}): Promise<T> {
+  return (await authorizedResponse(path, init)).json()
+}
+
+export async function authorizedNoContent(path: string, init: RequestInit): Promise<void> {
+  await authorizedResponse(path, init)
 }
 
 export type User = { userId: string; email: string; firstName: string; lastName: string; roles: string[] }

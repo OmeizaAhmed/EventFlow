@@ -1,10 +1,12 @@
-import type { LoaderFunctionArgs } from 'react-router-dom'
+import type { ActionFunctionArgs, LoaderFunctionArgs } from 'react-router-dom'
 import { ApiError, authorized } from './api/client'
-import { getEvent, listEvents, listDeliveries, listEndpoints, projectBase } from './api/overview'
+import { deliveryPath, getEvent, listEvents, listDeliveries, listEndpoints, replayDelivery } from './api/overview'
+import { getEndpoint } from './api/endpoints'
+import { endpointView } from './endpoint-details'
 import { readDeliveryQuery, statuses, validId } from './delivery-history'
 import type { Attempt, DeliveryDetail, Page } from './api/overview'
 import { guarded } from './routes'
-import { defaultPageSize, eventTypeLimit, readEventQuery } from './event-history'
+import { defaultPageSize, eventTypeLimit, readEventQuery, readPaging } from './event-history'
 
 // Keep successful sections usable when an independent read fails.
 async function optional<T>(read: Promise<T>) {
@@ -74,6 +76,43 @@ export function eventDetailsLoader({ params, request }: LoaderFunctionArgs) {
   })
 }
 
+// Route loaders run in parallel. Wait for Workspace to check the role before reading key metadata.
+export function keyActivityLoader({ params, request }: LoaderFunctionArgs) {
+  return guarded(request, async () => {
+    const deadLetters = await optional(listDeliveries(params.projectId!, request.signal, {
+      status: 'DeadLetter', pageSize: '1',
+    }))
+    return { deadLetters: deadLetters?.totalCount }
+  })
+}
+
+export function endpointsLoader({ params, request }: LoaderFunctionArgs) {
+  const id = params.projectId!
+  return guarded(request, async () => {
+    const [endpoints, deadLetters] = await Promise.all([
+      optional(listEndpoints(id, request.signal)),
+      optional(listDeliveries(id, request.signal, { status: 'DeadLetter', pageSize: '1' })),
+    ])
+    return { endpoints, deadLetters: deadLetters?.totalCount }
+  })
+}
+
+export function endpointDetailsLoader({ params, request }: LoaderFunctionArgs) {
+  const id = params.projectId!
+  const endpointId = params.endpointId!
+  const { signal } = request
+  const { tab, query, invalid, filters } = endpointView(new URL(request.url).searchParams, endpointId)
+  return guarded(request, async () => {
+    if (!validId(endpointId)) throw new ApiError(404, 'Endpoint unavailable')
+    const [endpoint, deliveries, deadLetters] = await Promise.all([
+      getEndpoint(id, endpointId, signal),
+      filters ? optional(listDeliveries(id, signal, filters)) : null,
+      optional(listDeliveries(id, signal, { status: 'DeadLetter', pageSize: '1' })),
+    ])
+    return { endpoint, tab, query, invalid, deliveries, deadLetters: deadLetters?.totalCount }
+  })
+}
+
 export function deliveriesLoader({ params, request }: LoaderFunctionArgs) {
   const id = params.projectId!
   const { signal } = request
@@ -110,16 +149,32 @@ export function deliveriesLoader({ params, request }: LoaderFunctionArgs) {
 
 export function deliveryDetailsLoader({ params, request }: LoaderFunctionArgs) {
   const id = params.projectId!
-  const base = projectBase(id)
   const { signal } = request
-  const url = new URL(request.url)
-  const page = Math.max(1, Math.min(1000000, Number.parseInt(url.searchParams.get('page') ?? '', 10) || 1))
+  const search = new URL(request.url).searchParams
   return guarded(request, async () => {
-    const path = base + '/deliveries/' + encodeURIComponent(params.deliveryId!)
-    const [detail, attempts] = await Promise.all([
-      authorized<DeliveryDetail>(path, { signal }),
-      authorized<Page<Attempt>>(path + '/attempts?page=' + page, { signal }),
+    const path = deliveryPath(id, params.deliveryId!)
+    const detail = await authorized<DeliveryDetail>(path, { signal })
+    // Attempts are returned oldest first. Open the page containing the latest result.
+    const page = search.has('page') ? readPaging(search).page :
+      Math.max(1, Math.ceil(detail.delivery.attemptCount / defaultPageSize))
+    const [attempts, endpoint, deadLetters] = await Promise.all([
+      optional(authorized<Page<Attempt>>(path + '/attempts?page=' + page + '&pageSize=' + defaultPageSize, { signal })),
+      optional(getEndpoint(id, detail.delivery.endpointId, signal)),
+      optional(listDeliveries(id, signal, { status: 'DeadLetter', pageSize: '1' })),
     ])
-    return { detail, attempts }
+    return { detail, attempts, endpoint, deadLetters: deadLetters?.totalCount }
+  })
+}
+
+export function replayAction({ params, request }: ActionFunctionArgs) {
+  return guarded(request, async () => {
+    try {
+      const replay = await replayDelivery(params.projectId!, params.deliveryId!, request.signal)
+      return { deliveryId: replay.deliveryId }
+    } catch (error) {
+      if (request.signal.aborted || (error instanceof ApiError && error.status === 401)) throw error
+      if (error instanceof ApiError && error.status < 500) return { error: error.message }
+      return { error: 'Replay could not be confirmed. Check Deliveries before trying again to avoid duplicates.' }
+    }
   })
 }

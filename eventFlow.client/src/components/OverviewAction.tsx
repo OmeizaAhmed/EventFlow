@@ -4,8 +4,11 @@ import { useNavigate } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import type { Project } from '../api/client'
 import type { Endpoint } from '../api/overview'
-import { createEndpoint, generateKey, invite, publish, subscribe } from '../api/overview'
+import { createEndpoint, invite, publish, subscribe } from '../api/overview'
 import { message } from '../routes'
+import { endpointUrlError } from '../endpoint-directory'
+import { ApiKeyDialog } from './ApiKeyDialog'
+import { SecretReveal } from './SecretReveal'
 import { Modal } from './Overlay'
 import { Button, Field } from './Controls'
 import { useToast } from './toast-context'
@@ -34,16 +37,13 @@ export function OverviewAction({
   const notify = useToast()
   const navigate = useNavigate()
   const subscription = action === 'Subscribe endpoint' || (action === 'Add endpoint' && !!endpoint)
-  const title = secret
-    ? endpoint
-      ? 'Save signing secret'
-      : 'Save API key'
-    : subscription
-      ? 'Subscribe endpoint'
-      : action
+  const title = secret ? 'Save signing secret' : subscription ? 'Subscribe endpoint' : action
+  if (action === 'Generate API key') {
+    return <ApiKeyDialog project={project} action={{ kind: 'Generate' }} close={onClose} refresh={refresh} />
+  }
   function close() {
     if (busy || secret) return
-    if (accepted) refresh?.()
+    if (accepted || endpoint) refresh?.()
     onClose()
   }
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -69,15 +69,18 @@ export function OverviewAction({
         setAccepted(true)
         return
       } else if (subscription) {
+        if (!field('eventType')) return setError('Enter an event type.')
         await subscribe(project.projectId, endpoint || field('endpointId'), field('eventType'))
         notify('Endpoint subscribed')
         onClose()
       } else if (action === 'Add endpoint') {
+        const invalid = endpointUrlError(field('url'))
+        if (invalid || !field('description')) return setError(invalid ?? 'Enter a description.')
         const created = await createEndpoint(project.projectId, field('url'), field('description'))
         setEndpoint(created.endpointId)
         setSecret(created.signingSecret)
-      } else if (action === 'Generate API key') {
-        setSecret((await generateKey(project.projectId)).plainTextKey)
+        // Keep the one-time secret visible even if a list refresh would fail.
+        return
       } else {
         await invite(project.projectId, field('email'), field('role'))
         notify('Invitation created')
@@ -98,34 +101,9 @@ export function OverviewAction({
     }
   }
   return (
-    <Modal title={title} onClose={close}>
+    <Modal title={title} onClose={close} locked={!!secret || busy}>
       {secret ? (
-        <>
-          <p>Save this credential now. You can only view it once.</p>
-          <code className="secret">{secret}</code>
-          <Button
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(secret)
-                notify('Copied')
-              } catch {
-                setError('Copy unavailable. Select and copy the credential.')
-              }
-            }}
-          >
-            Copy
-          </Button>
-          <Button
-            variant="primary"
-            onClick={() => {
-              setSecret('')
-              setError('')
-              if (!endpoint) onClose()
-            }}
-          >
-            I have saved it
-          </Button>
-        </>
+        <SecretReveal secret={secret} acknowledge={() => { setSecret(''); setError('') }} />
       ) : accepted ? (
         <>
           <p role="status">Event accepted for processing.</p>
@@ -161,13 +139,10 @@ export function OverviewAction({
           ) : (
             action === 'Add endpoint' && (
               <>
-                <Field label="Endpoint URL" name="url" type="url" required />
-                <Field label="Description" name="description" required />
+                <Field label="Endpoint URL" name="url" type="url" required maxLength={2048} placeholder="https://" />
+                <Field label="Description" name="description" required maxLength={1024} />
               </>
             )
-          )}
-          {action === 'Generate API key' && (
-            <p>Generate a live key for {project.name}. Save the key when it appears.</p>
           )}
           {action === 'Invite member' && (
             <>
@@ -186,7 +161,7 @@ export function OverviewAction({
             {subscription ? 'Add subscription' : action}
           </Button>
           {subscription && (
-            <Button disabled={busy} onClick={onClose}>
+            <Button disabled={busy} onClick={close}>
               Finish later
             </Button>
           )}

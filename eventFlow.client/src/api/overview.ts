@@ -15,17 +15,25 @@ export type Delivery = {
   nextRetryAt: string | null
   attemptCount: number
 }
-export type Endpoint = { endpointId: string; url: string; description: string; isActive: boolean }
+export type Endpoint = { endpointId: string; url: string; description: string; isActive: boolean; createdAt: string }
 export type DeliveryDetail = { delivery: Delivery; endpointUrl: string; payload: string }
 export type Attempt = {
   deliveryAttemptId: string
   attemptNumber: number
+  attemptedAt: string
+  succeeded: boolean
   httpStatusCode: number | null
   durationMilliseconds: number
   errorMessage: string | null
   responseBody: string | null
 }
 export const projectBase = (id: string) => '/projects/' + encodeURIComponent(id)
+
+export const deliveryPath = (projectId: string, deliveryId: string) =>
+  projectBase(projectId) + '/deliveries/' + encodeURIComponent(deliveryId)
+
+export const replayDelivery = (projectId: string, deliveryId: string, signal: AbortSignal) =>
+  authorized<Delivery>(deliveryPath(projectId, deliveryId) + '/replay', { method: 'POST', signal })
 
 export const getEvent = (projectId: string, eventId: string, signal: AbortSignal) =>
   authorized<EventDetail>(projectBase(projectId) + '/events/' + encodeURIComponent(eventId), { signal })
@@ -43,20 +51,18 @@ export function listDeliveries(id: string, signal: AbortSignal, filters: Record<
 export const listEndpoints = (id: string, signal: AbortSignal) =>
   authorized<Endpoint[]>(projectBase(id) + '/endpoints', { signal })
 
-export async function hasLiveKey(id: string, signal: AbortSignal) {
-  const keys = await authorized<{ isLive: boolean; isRevoked: boolean }[]>(
-    projectBase(id) + '/apikeys', { signal },
-  )
-  return keys.some(key => key.isLive && !key.isRevoked)
-}
+export type Subscription = { subscriptionId: string; eventType: string; createdAt: string }
+export const endpointPath = (id: string, endpoint: string) =>
+  projectBase(id) + '/endpoints/' + encodeURIComponent(endpoint)
+
+export const listSubscriptions = (id: string, endpoint: string, signal: AbortSignal) =>
+  authorized<Subscription[]>(endpointPath(id, endpoint) + '/subscriptions', { signal })
 
 export async function hasSubscription(id: string, endpoints: Endpoint[], signal: AbortSignal) {
   // Subscriptions are scoped to one endpoint. Stop at the first usable match.
   for (const endpoint of endpoints) {
     if (!endpoint.isActive) continue
-    const subscriptions = await authorized<{ eventType: string }[]>(
-      projectBase(id) + '/endpoints/' + endpoint.endpointId + '/subscriptions', { signal },
-    )
+    const subscriptions = await listSubscriptions(id, endpoint.endpointId, signal)
     if (subscriptions.length) return true
   }
   return false
@@ -68,12 +74,10 @@ export const createEndpoint = (id: string, url: string, description: string) =>
     jsonPost({ url, description }),
   )
 export const subscribe = (id: string, endpoint: string, eventType: string) =>
-  authorized(
-    projectBase(id) + '/endpoints/' + encodeURIComponent(endpoint) + '/subscriptions',
+  authorized<Subscription>(
+    endpointPath(id, endpoint) + '/subscriptions',
     jsonPost({ eventType }),
   )
-export const generateKey = (id: string) =>
-  authorized<{ plainTextKey: string }>(projectBase(id) + '/apikeys', jsonPost({ isLive: true }))
 export const invite = (id: string, email: string, role: string) =>
   authorized(projectBase(id) + '/members', jsonPost({ email, role }))
 

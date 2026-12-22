@@ -1,0 +1,170 @@
+.endpoint-details { overflow-wrap: anywhere; }
+.endpoint-details .project-caption { min-width: 0; }
+.endpoint-details .project-caption h1:focus { outline: none; }
+.endpoint-details .project-caption > svg { width: 2em; height: 2em; }
+.endpoint-details .overview-actions { margin-left: auto; }
+.endpoint-details .activity-panel { border-color: color-mix(in srgb, var(--border) 70%, var(--steel)); }
+.endpoint-details h2 { font-size: 1.25em; letter-spacing: -.02em; }
+.endpoint-details h2 .event-count { margin-left: .4em; font-size: .76em; vertical-align: middle; }
+.endpoint-nav {
+  display: flex;
+  gap: 1.5em;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border);
+}
+.endpoint-nav a {
+  padding: .6em .8em;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  border-bottom: 3px solid transparent;
+  color: var(--text);
+  font-weight: 500;
+  outline-offset: -3px;
+}
+.endpoint-nav a:hover { text-decoration: none; background: var(--hover); }
+.endpoint-nav [aria-current] { border-color: var(--link); font-weight: 650; color: var(--link); }
+.endpoint-overview:has(.subscription-preview) { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.endpoint-overview > section { padding: 1.15em 1.35em; }
+.subscription-preview { border-left: 1px solid var(--border); }
+.endpoint-details :is(.subscription-preview, .recent-deliveries, .subscription-history) > header,
+.endpoint-metadata dd, .subscription-history :is(strong, .subscription-id, .subscription-actions) {
+  display: flex;
+  align-items: center;
+  gap: .5em;
+}
+.endpoint-details :is(.subscription-preview, .recent-deliveries, .subscription-history) > header {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: .85em 1.25em;
+}
+.endpoint-details .subscription-preview > header { padding: 0; margin-bottom: .6em; }
+.subscription-preview .endpoint-topics { padding-left: 1em; }
+.subscription-preview li { padding: .65em 0 0 2.1em; }
+.subscription-preview li::before { bottom: calc(50% - .325em); width: 1.75em; }
+.subscription-preview > a { display: inline-block; margin-top: 12px; }
+.endpoint-metadata h2 { min-height: 40px; display: flex; align-items: center; }
+.endpoint-metadata dl {
+  display: grid;
+  align-items: baseline;
+  grid-template-columns: auto minmax(0,1fr);
+  gap: 4px 2em;
+  margin-top: .75em;
+}
+.endpoint-metadata dd { min-height: 40px; gap: 4px; }
+.endpoint-metadata code, .subscription-id code { font-size: .93em; }
+.endpoint-metadata svg, .subscription-id svg { width: 1.1em; height: 1.1em; }
+.endpoint-history .delivery-toolbar form { grid-template-columns: minmax(0,1fr) auto; width: min(100%, 34em); }
+.endpoint-history .event-filter { grid-column: auto; }
+
+.recent-deliveries table { table-layout: fixed; }
+.recent-deliveries th {
+  color: var(--text);
+  background: color-mix(in srgb, var(--selected) 68%, var(--surface));
+  font-size: .94em;
+  font-weight: 600;
+  padding: .6em;
+}
+.recent-deliveries th svg { display: inline; width: 1em; height: 1em; vertical-align: middle; }
+.recent-deliveries td { padding: .32em .6em; }
+.recent-deliveries :is(th,td):first-child { padding-left: 1.3em; width: 22%; }
+.recent-deliveries th:nth-child(2) { width: 17%; }
+.recent-deliveries th:nth-child(3) { width: 18%; }
+.recent-deliveries th:nth-child(4) { width: 11%; }
+.recent-deliveries th:nth-child(5) { width: 20%; }
+.recent-deliveries td:last-child { padding-right: 1.2em; }
+.recent-deliveries td:nth-child(4) span, .recent-deliveries td .event-details-link svg:last-child { display: none; }
+.recent-deliveries code { font-size: .96em; }
+.recent-deliveries tbody tr:hover { background: var(--hover); }
+.recent-deliveries .badge { white-space: normal; }
+.recent-deliveries .badge i { flex-shrink: 0; }
+.subscription-history li, .endpoint-settings > div {
+  padding: 1em 1.25em;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--border);
+}
+.subscription-history li > div:first-child { flex: 1 1 26em; min-width: 0; }
+.subscription-history strong { font-weight: 600; }
+.subscription-history time, .subscription-id, .endpoint-settings p { color: var(--muted); }
+.subscription-history .subscription-success { color: var(--Delivered-text); background: var(--Delivered-bg); }
+.endpoint-settings > div { padding-block: 1.35em; }
+.endpoint-settings > div:first-child { border: none; }
+.endpoint-settings > div > div { flex: 1 1 30em; min-width: 0; }
+.endpoint-settings p { margin-top: 6px; }
+
+@media (min-width: 768px) and (max-width: 999px), (min-width: 1200px) and (max-width: 1320px) {
+  .endpoint-metadata dl { column-gap: 1em; }
+  .endpoint-overview > section { padding-inline: 1em; }
+  .recent-deliveries :is(th,td) { padding-inline: .28em; }
+  .recent-deliveries td:last-child { padding-right: .5em; }
+  .recent-deliveries td .event-details-link { gap: 3px; }
+  .recent-deliveries .copy-id { gap: 0; }
+}
+@media (max-width: 767px) {
+  .endpoint-details .project-caption > svg, .endpoint-details .overview-actions .primary span span { display: none; }
+  .endpoint-details .overview-actions { gap: 8px; }
+  .endpoint-nav { gap: .6em; justify-content: space-between; }
+  .endpoint-nav:not(:has(a:nth-child(3))) { justify-content: start; gap: 1.5em; }
+  .endpoint-nav a { padding-inline: .28em; }
+  .endpoint-overview:has(.subscription-preview) { display: block; }
+  .endpoint-overview > section { padding: 1em 1.15em; }
+  .endpoint-metadata h2 { min-height: 0; }
+  .endpoint-metadata dl { display: block; }
+  .endpoint-metadata dt { font-size: .9em; margin-top: 10px; }
+  .endpoint-metadata dd { min-height: 0; }
+  .endpoint-metadata .icon-button { margin-block: -5px; }
+  .subscription-preview { border: none; border-top: 1px solid var(--border); }
+  .endpoint-details .subscription-preview > header { margin-bottom: 0; }
+  .subscription-history li, .endpoint-settings > div { padding: 12px 16px; gap: 8px; }
+  .subscription-history .subscription-id { gap: 2px; }
+  .subscription-id code { font-size: .86em; }
+  .subscription-history time { font-size: .9em; }
+  .subscription-actions { margin-left: auto; }
+  .recent-deliveries table, .recent-deliveries tbody { display: block; }
+  .recent-deliveries thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .recent-deliveries tbody tr {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    gap: 4px 8px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    align-items: center;
+  }
+  .recent-deliveries tbody td:nth-child(n) { border: 0; padding: 0; width: auto; }
+  .recent-deliveries td:first-child { grid-area: 1 / 1 / 2 / 3; font-weight: 550; }
+  .recent-deliveries td:nth-child(2), .recent-deliveries td .event-details-link :is(span, svg:first-of-type) { display: none; }
+  .recent-deliveries td:nth-child(3) { grid-area: 1 / 3; justify-self: end; }
+  .recent-deliveries td:nth-child(4), .recent-deliveries td:nth-child(5) { color: var(--muted); font-size: .9em; }
+  .recent-deliveries td:nth-child(4) { grid-area: 2 / 2 / 3 / 4; }
+  .recent-deliveries td:nth-child(4)::before { content: '·'; margin-right: 8px; }
+  .recent-deliveries td:nth-child(4) span { display: inline; }
+  .recent-deliveries td:nth-child(5) { grid-area: 2 / 1; }
+  .recent-deliveries td:last-child { grid-area: 1 / 4 / 3 / 5; }
+  .recent-deliveries td .event-details-link svg:last-child { display: block; width: 1.25em; height: 1.25em; }
+  .recent-deliveries td .event-details-link::after { content: ''; position: absolute; inset: 0; }
+  .recent-deliveries tr:focus-within { outline: 2px solid var(--focus); outline-offset: -3px; }
+}
+@media (max-width: 399px) {
+  .endpoint-details .project-caption { gap: 8px; }
+  .endpoint-nav { gap: .25em; font-size: .94em; }
+  .endpoint-nav a { padding-inline: .2em; }
+  .recent-deliveries tbody tr { padding-inline: 12px; }
+  .endpoint-metadata code { font-size: .87em; }
+  .endpoint-metadata dd, .subscription-history .subscription-id { gap: 0; }
+  .endpoint-metadata dd .icon-button, .subscription-id .icon-button { margin-right: -12px; }
+}
+@media (max-width: 349px) {
+  .endpoint-nav { flex-wrap: wrap; justify-content: start; column-gap: 1em; }
+  .subscription-history li > div:first-child { flex-basis: 100%; }
+}

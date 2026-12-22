@@ -83,12 +83,12 @@
 }
 
 /* JSON stays on a dark code surface in both themes. */
-.event-payload {
+.event-payload, .attempt-response {
   --payload-key: color-mix(in srgb, var(--steel) 50%, var(--ice));
   --payload-string: color-mix(in srgb, var(--Delivered-bg) 76%, var(--Delivered-text));
   --payload-number: color-mix(in srgb, var(--RetryScheduled-bg) 75%, var(--RetryScheduled-text));
 }
-[data-theme="dark"] .event-payload {
+[data-theme="dark"] .event-payload, [data-theme="dark"] .attempt-response {
   --payload-string: var(--Delivered-text);
   --payload-number: var(--RetryScheduled-text);
 }
