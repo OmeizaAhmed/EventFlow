@@ -116,7 +116,7 @@ namespace EventFlow.Application.Services
                     !string.Equals(parsed.Address, address, StringComparison.Ordinal))
                     throw new ValidationException("A valid invitee email is required");
                 return await _projectRepository.FindUserIdByEmailAsync(address)
-                    ?? throw new NotFoundException("User", address);
+                    ?? throw new AppException("Registered account not found.", System.Net.HttpStatusCode.NotFound) { Field = "email" };
             });
 
         private async Task<ProjectInvitationResponse> InviteMemberAsync(Guid inviterId, Guid projectId,
@@ -360,16 +360,7 @@ namespace EventFlow.Application.Services
             {
                 throw new ForbiddenException("User does not have permission to manage API keys.");
             }
-            var keys = await _projectRepository.GetApiKeysByProjectIdAsync(projectId);
-            return keys.Select(k => new ApiKeyResponse(
-                k.ApiKeyId,
-                k.ProjectId,
-                k.KeyPrefix,
-                k.IsLive,
-                k.CreatedAt,
-                k.RevokedAt,
-                k.IsRevoked
-            ));
+            return await _projectRepository.KeyMetadataAsync(projectId, null, _time.GetUtcNow().UtcDateTime);
         }
 
         public async Task<ApiKeyResponse> GetApiKeyByIdAsync(Guid projectId, Guid userId, Guid apiKeyId)
@@ -383,16 +374,8 @@ namespace EventFlow.Application.Services
             {
                 throw new ForbiddenException("User does not have permission to manage API keys.");
             }
-            var key = await RequireProjectKeyAsync(projectId, apiKeyId);
-            return new ApiKeyResponse(
-                key.ApiKeyId,
-                key.ProjectId,
-                key.KeyPrefix,
-                key.IsLive,
-                key.CreatedAt,
-                key.RevokedAt,
-                key.IsRevoked
-            );
+            return (await _projectRepository.KeyMetadataAsync(projectId, apiKeyId, _time.GetUtcNow().UtcDateTime))
+                .SingleOrDefault() ?? throw new NotFoundException("API Key", apiKeyId);
         }
 
         public async Task<CreatedApiKeyResponse> GenerateApiKeyAsync(Guid projectId, Guid userId, bool isLive)
@@ -414,8 +397,12 @@ namespace EventFlow.Application.Services
                     throw new ConflictException("This API key is already revoked or scheduled for revocation.");
 
                 // Persist the tracked old key and its replacement together.
-                project.RevokeApiKey(previous.ApiKeyId, DateTime.UtcNow.AddHours(1));
-                return await CreateApiKeyAsync(project, isLive);
+                var now = _time.GetUtcNow().UtcDateTime;
+                var deadline = now.AddHours(1);
+                // PostgreSQL stores timestamp values at microsecond precision.
+                project.RevokeApiKey(previous.ApiKeyId, deadline.AddTicks(-(deadline.Ticks % 10)), now);
+                var replacement = await CreateApiKeyAsync(project, isLive);
+                return replacement with { PreviousKey = new(previous.ApiKeyId, previous.RevokedAt!.Value) };
             });
             _logger.LogInformation("API key {OldApiKeyId} rotated to {NewApiKeyId} for project {ProjectId}",
                 apiKeyId, apiKey.ApiKeyId, projectId);
@@ -428,7 +415,7 @@ namespace EventFlow.Application.Services
             {
                 var project = await RequireApiKeyManagerAsync(projectId, userId);
                 var key = await RequireProjectKeyAsync(projectId, apiKeyId);
-                var revoked = project.RevokeApiKey(key.ApiKeyId, revokedAt);
+                var revoked = project.RevokeApiKey(key.ApiKeyId, revokedAt, _time.GetUtcNow().UtcDateTime);
                 await _projectRepository.UpdateApiKeyAsync(revoked);
                 return true;
             });

@@ -47,7 +47,7 @@ public sealed partial class ProjectApiTests
 
         using var get = await actor.Client.GetAsync(creation.Headers.Location);
         await AssertStatusAsync(HttpStatusCode.OK, get);
-        Assert.Equal(new EndpointOutput(endpoint.EndpointId, project.ProjectId, endpoint.Url, endpoint.Description, true, endpoint.CreatedAt), await ReadAsync<EndpointOutput>(get));
+        Assert.Equal(new EndpointOutput(endpoint.EndpointId, project.ProjectId, endpoint.Url, endpoint.Description, true, endpoint.CreatedAt, HasDeliveryHistory: false), await ReadAsync<EndpointOutput>(get));
         await AssertNoEndpointSecretAsync(get);
 
         using var update = await actor.Client.PutAsJsonAsync($"{path}/{endpoint.EndpointId}", new EndpointRequest("https://updated.test/hook", "Updated"));

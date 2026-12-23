@@ -25,10 +25,10 @@ public class ApiKey
        
     }
 
-    internal void Revoke(DateTime? revokedAt = null)
+    internal void Revoke(DateTime? revokedAt, DateTime now)
     {
-        if (IsRevoked) throw new ValidationException("API key is already revoked");
-        if (revokedAt is not null && revokedAt < DateTime.UtcNow) throw new ValidationException("RevokedAt cannot be in the past");
-        RevokedAt = revokedAt ?? DateTime.UtcNow;
+        if (RevokedAt <= now) throw new ValidationException("API key is already revoked");
+        if (revokedAt is not null && revokedAt < now) throw new ValidationException("RevokedAt cannot be in the past");
+        RevokedAt = revokedAt ?? now;
     }
 }

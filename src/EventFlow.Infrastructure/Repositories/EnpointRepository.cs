@@ -1,7 +1,8 @@
-﻿using System;
+﻿using EventFlow.Domain.Exceptions;
 using System.Collections.Generic;
 using System.Text;
 using EventFlow.Application.Interfaces;
+using EventFlow.Application.DTOs;
 using EventFlow.Domain.Entities;
 using EventFlow.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -28,27 +29,26 @@ namespace EventFlow.Infrastructure.Repositories
         {
             return await _dbContext.WebhookEndpoints.FindAsync(endpointId);
         }
-        public async Task<IEnumerable<WebhookEndpoint>> GetAllEndpointsAsync(Guid projectId)
+        private IQueryable<EndpointOutput> Metadata(Guid projectId, Guid? endpointId = null)
         {
-            return await _dbContext.WebhookEndpoints
-                .Where(e => e.ProjectId == projectId)
-                .ToListAsync();
+            var rows = _dbContext.WebhookEndpoints.AsNoTracking().Where(e => e.ProjectId == projectId);
+            if (endpointId.HasValue) rows = rows.Where(e => e.EndpointId == endpointId);
+            return rows.Select(e => new EndpointOutput(e.EndpointId, e.ProjectId, e.Url, e.Description,
+                e.IsActive, e.CreatedAt, endpointId.HasValue ? e.Deliveries.Any() : null));
         }
 
-        public async Task<IEnumerable<WebhookEndpoint>> GetEndpointsByEventTypeAsync(Guid projectId, string eventType, bool onlyActive = true)
-        {
-               var subscriptions = await _dbContext.EventSubscriptions
-                .AsNoTracking()
-                .Include(s => s.Endpoint)
-                .Where(s => s.EventType == eventType && s.Endpoint.ProjectId == projectId && (!onlyActive || s.Endpoint.IsActive))
-                .ToListAsync();
+        public Task<EndpointOutput?> DetailAsync(Guid projectId, Guid endpointId) =>
+            Metadata(projectId, endpointId).SingleOrDefaultAsync();
 
-            return subscriptions.Select(s => s.Endpoint);
-        }
+        public async Task<IEnumerable<EndpointOutput>> GetAllEndpointsAsync(Guid projectId) =>
+            await Metadata(projectId).ToListAsync();
+
+        public Task<List<Guid>> GetActiveEndpointIdsAsync(Guid projectId, string eventType, CancellationToken ct) =>
+            _dbContext.EventSubscriptions.Where(s => s.ProjectId == projectId && s.EventType == eventType &&
+                s.Endpoint.ProjectId == projectId && s.Endpoint.IsActive).Select(s => s.EndpointId).ToListAsync(ct);
 
         public async Task<WebhookEndpoint> UpdateEndpointAsync(WebhookEndpoint endpoint)
         {
-            _dbContext.WebhookEndpoints.Update(endpoint);
             await _dbContext.SaveChangesAsync();
             return endpoint;
         }
@@ -57,35 +57,51 @@ namespace EventFlow.Infrastructure.Repositories
             var endpoint = await _dbContext.WebhookEndpoints.FindAsync(endpointId);
             if (endpoint != null)
             {
+                if (await HasDeliveryHistoryAsync(endpointId))
+                    throw ConflictException.EndpointHistory();
+
                 _dbContext.WebhookEndpoints.Remove(endpoint);
-                await _dbContext.SaveChangesAsync();
+                try { await _dbContext.SaveChangesAsync(); }
+                catch (DbUpdateException ex) when (DatabaseConflicts.DeliveryReference(ex))
+                {
+                    throw ConflictException.EndpointHistory();
+                }
             }
         }
-        public async Task SaveChangesAsync()
+        private Task<bool> HasDeliveryHistoryAsync(Guid endpointId) =>
+            _dbContext.Deliveries.AnyAsync(d => d.EndpointId == endpointId);
+
+        private async Task SaveSubscriptionAsync()
         {
-            await _dbContext.SaveChangesAsync();
+            try { await _dbContext.SaveChangesAsync(); }
+            catch (DbUpdateException ex) when (DatabaseConflicts.Unique(ex,
+                "IX_EventSubscriptions_EndpointId_EventType", "EventSubscriptions.EndpointId, EventSubscriptions.EventType"))
+            {
+                throw ConflictException.DuplicateSubscription();
+            }
         }
-        // Additional methods for managing event subscriptions
+
         public async Task<EventSubscription> CreateSubscriptionAsync(EventSubscription subscription)
         {
             _dbContext.EventSubscriptions.Add(subscription);
-            await _dbContext.SaveChangesAsync();
+            await SaveSubscriptionAsync();
             return subscription;
         }
-        public async Task<EventSubscription?> GetSubscriptionByIdAsync(Guid subscriptionId)
+        public async Task<EventSubscription?> GetSubscriptionByIdAsync(Guid subscriptionId, Guid endpointId, Guid projectId)
         {
-            return await _dbContext.EventSubscriptions.FindAsync(subscriptionId);
+            return await _dbContext.EventSubscriptions.SingleOrDefaultAsync(s =>
+                s.EventSubscriptionId == subscriptionId && s.ProjectId == projectId &&
+                s.EndpointId == endpointId && s.Endpoint.ProjectId == projectId);
         }
-        public async Task<IEnumerable<EventSubscription>> GetAllSubscriptionsAsync(Guid endpointId)
+        public async Task<IEnumerable<EventSubscription>> GetAllSubscriptionsAsync(Guid endpointId, Guid projectId)
         {
-            return await _dbContext.EventSubscriptions
-                .Where(s => s.EndpointId == endpointId)
+            return await _dbContext.EventSubscriptions.AsNoTracking()
+                .Where(s => s.EndpointId == endpointId && s.ProjectId == projectId && s.Endpoint.ProjectId == projectId)
                 .ToListAsync();
         }
         public async Task<EventSubscription> UpdateSubscriptionAsync(EventSubscription subscription)
         {
-            _dbContext.EventSubscriptions.Update(subscription);
-            await _dbContext.SaveChangesAsync();
+            await SaveSubscriptionAsync();
             return subscription;
         }
         public async Task DeleteSubscriptionAsync(Guid subscriptionId)

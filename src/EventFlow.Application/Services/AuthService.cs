@@ -26,16 +26,16 @@ public class AuthService : IAuthService
 
     public async Task RegisterUserAsync(RegisterInput registerInput)
     {
-        // regex to validate password is numeric and alphabetic and symbol and at least 8 characters long
-        if (!System.Text.RegularExpressions.Regex.IsMatch(registerInput.Password, @"(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}"))
-        {
-            throw new ValidationException("Password must be at least 8 characters long and contain letters, numbers, and symbols");
-        }
+        DomainUser.ValidateName(registerInput.FirstName, "firstName");
+        DomainUser.ValidateName(registerInput.LastName, "lastName");
+        if (registerInput.Email.Length > 100 || !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(registerInput.Email))
+            throw new ValidationException("Enter a valid email of at most 100 characters.") { Field = "email" };
+
         // check if email already exists
         var existingIdentity = await _identityRepository.GetIdentityByEmailAsync(registerInput.Email);
         if (existingIdentity != null)
         {
-            throw new ConflictException($"Email '{registerInput.Email}' is already registered");
+            throw new ConflictException("Email is already registered.") { Field = "email" };
         }
         // add user to identity repository
         var identity= await _identityRepository.CreateIdentityAsync(registerInput.Email, registerInput.Password);
@@ -92,6 +92,20 @@ public class AuthService : IAuthService
     public async Task<AuthUserResponse> GetCurrentUserAsync(Guid userId)
     {
         var user = await _userRepository.GetUserByIdAsync(userId);
+        var profile = await GetUserInfoAsync(user);
+        return new(profile.UserId, profile.Email, profile.FirstName, profile.LastName, profile.Roles.ToArray());
+    }
+
+    public async Task<AuthUserResponse> EditProfileAsync(Guid userId, EditProfile input, CancellationToken ct)
+    {
+        DomainUser user;
+        try { user = await _userRepository.GetUserByIdAsync(userId, ct); }
+        catch (NotFoundException)
+        {
+            throw new AppException("Sign in again.", System.Net.HttpStatusCode.Unauthorized);
+        }
+        user.UpdateNames(input.FirstName, input.LastName);
+        await _userRepository.UpdateUserAsync(user, ct);
         var profile = await GetUserInfoAsync(user);
         return new(profile.UserId, profile.Email, profile.FirstName, profile.LastName, profile.Roles.ToArray());
     }

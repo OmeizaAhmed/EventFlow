@@ -22,6 +22,7 @@ public class WebhookEndpoint
 
     internal static WebhookEndpoint Create(Guid projectId, string url, SigningSecret signingSecret, string description)
     {
+        ValidateDescription(description);
         ParseUrl(url);
 
         return new WebhookEndpoint
@@ -38,6 +39,8 @@ public class WebhookEndpoint
 
     public static Uri ParseUrl(string url)
     {
+        if (url?.Length > 2048)
+            throw new ValidationException("URL must be at most 2048 characters.") { Field = "url" };
         const string scheme = "https://";
         if (!Uri.TryCreate(url, UriKind.Absolute, out var parsed) ||
             !url.StartsWith(scheme, StringComparison.OrdinalIgnoreCase) ||
@@ -65,10 +68,10 @@ public class WebhookEndpoint
         if (!IsActive)
             throw new ValidationException("Cannot subscribe an inactive endpoint");
 
-        if (_subscriptions.Any(s => s.EventType == eventType))
-            throw new ValidationException($"Endpoint is already subscribed to {eventType}");
-
         var subscription = new EventSubscription(EndpointId, ProjectId, eventType);
+        if (_subscriptions.Any(s => s.EventType == subscription.EventType))
+            throw ConflictException.DuplicateSubscription();
+
         _subscriptions.Add(subscription);
         return subscription;
     }
@@ -94,8 +97,15 @@ public class WebhookEndpoint
             throw new ValidationException("Endpoint is already active");
         IsActive = true;
     }
+    private static void ValidateDescription(string description)
+    {
+        if (description?.Length > 1024 || description?.Contains('\0') == true)
+            throw new ValidationException("Description must be at most 1024 characters.") { Field = "description" };
+    }
+
     public WebhookEndpoint Update(string url, string description)
     {
+        ValidateDescription(description);
         if (!string.IsNullOrWhiteSpace(url))
         {
             ParseUrl(url);

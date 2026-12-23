@@ -26,6 +26,22 @@ public class DomainUser
 
     private DomainUser() { } // EF Core
 
+    public void UpdateNames(string? firstName, string? lastName)
+    {
+        if (firstName is null && lastName is null)
+            throw new BadRequestException("Supply a first name or last name.");
+        if (firstName != null) ValidateName(firstName, "firstName");
+        if (lastName != null) ValidateName(lastName, "lastName");
+        FirstName = firstName?.Trim() ?? FirstName;
+        LastName = lastName?.Trim() ?? LastName;
+    }
+
+    public static void ValidateName(string name, string field)
+    {
+        if (string.IsNullOrWhiteSpace(name) || name.Length > 50 || name.Contains('\0'))
+            throw new ValidationException("Enter a nonblank name of at most 50 characters.") { Field = field };
+    }
+
     public static DomainUser Create(string email, string firstName, string lastName, Guid authId)
     {
         if (string.IsNullOrWhiteSpace(email) || !email.Contains('@'))

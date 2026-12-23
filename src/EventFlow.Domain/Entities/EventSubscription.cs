@@ -18,15 +18,20 @@ public class EventSubscription
         EventSubscriptionId = Guid.NewGuid();
         EndpointId = endpointId;
         ProjectId = projectId;
-        EventType = eventType.ToLowerInvariant().Trim();
+        EventType = NormalizeType(eventType);
         CreatedAt = DateTime.UtcNow;
     }
 
     // Update the event type of the subscription
     public void UpdateEventType(string newEventType)
     {
-        if (string.IsNullOrWhiteSpace(newEventType))
-            throw new ValidationException("Event type cannot be null or empty");
-        EventType = newEventType.ToLowerInvariant().Trim();
+        EventType = NormalizeType(newEventType);
+    }
+
+    public static string NormalizeType(string eventType)
+    {
+        if (string.IsNullOrWhiteSpace(eventType) || eventType.Length > 100 || eventType.Contains('\0'))
+            throw new ValidationException("Enter an event type of up to 100 characters.") { Field = "eventType" };
+        return eventType.Trim().ToLowerInvariant();
     }
 }

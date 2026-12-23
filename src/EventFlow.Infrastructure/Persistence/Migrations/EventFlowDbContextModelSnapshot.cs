@@ -97,6 +97,9 @@ namespace EventFlow.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Status", "LeaseExpiresAt");
 
+                    b.HasIndex("EndpointId", "CreatedAt", "DeliveryId")
+                        .IsDescending(false, true, false);
+
                     b.HasIndex("Status", "NextRetryAt", "CreatedAt");
 
                     b.ToTable("Deliveries", (string)null);
@@ -204,6 +207,9 @@ namespace EventFlow.Infrastructure.Persistence.Migrations
                     b.HasIndex("ProjectId", "IdempotencyKey")
                         .IsUnique();
 
+                    b.HasIndex("ProjectId", "CreatedAt", "EventId")
+                        .IsDescending(false, true, false);
+
                     b.ToTable("Events", (string)null);
                 });
 
@@ -233,6 +239,11 @@ namespace EventFlow.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("EndpointId", "EventType")
                         .IsUnique();
+
+                    b.HasIndex("ProjectId", "EventType");
+
+                    b.HasIndex("EndpointId", "CreatedAt", "EventSubscriptionId")
+                        .IsDescending(false, true, false);
 
                     b.ToTable("EventSubscriptions", (string)null);
                 });
@@ -485,6 +496,26 @@ namespace EventFlow.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("UserNameIndex");
 
                     b.ToTable("AspNetUsers", (string)null);
+                });
+
+            modelBuilder.Entity("EventFlow.Infrastructure.Persistence.Configurations.ReplayReceipt", b =>
+                {
+                    b.Property<string>("ScopeHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("ScopeHash");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.ToTable("ReplayReceipts", (string)null);
                 });
 
             modelBuilder.Entity("EventFlow.Infrastructure.Services.NotificationMessage", b =>

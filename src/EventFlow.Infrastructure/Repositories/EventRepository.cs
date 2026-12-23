@@ -27,10 +27,32 @@ public class EventRepository : IEventRepository
         return evt;
     }
 
-    public async Task<Event?> GetEventByIdempotencyKeyAsync(Guid projectId, string idempotencyKey)
+    public Task<StoredPublication?> FindPublicationAsync(Guid projectId, string key, CancellationToken ct) =>
+        _context.Events.AsNoTracking().Where(e => e.ProjectId == projectId && e.IdempotencyKey == key)
+            .Select(e => new StoredPublication(e.EventType, e.Payload,
+                new PublicationReceipt(e.EventId, e.CreatedAt, e.Deliveries.Count(d => d.ReplayOfDeliveryId == null))))
+            .SingleOrDefaultAsync(ct);
+
+    public Task<bool> IsActiveAsync(Guid projectId, CancellationToken ct) =>
+        _context.Projects.AnyAsync(p => p.ProjectId == projectId && p.IsActive, ct);
+
+    public async Task<bool> TryPublishAsync(Event evt, CancellationToken ct)
     {
-        return await _context.Events
-            .FirstOrDefaultAsync(e => e.ProjectId == projectId && e.IdempotencyKey == idempotencyKey);
+        AddEvent(evt);
+        try { await SaveChangesAsync(ct); }
+        catch (DbUpdateException ex) when (DatabaseConflicts.Unique(ex,
+            "IX_Events_ProjectId_IdempotencyKey", "Events.ProjectId, Events.IdempotencyKey"))
+        {
+            // SaveChanges rolled back the entire fan-out. Read the committed winner.
+            _context.ChangeTracker.Clear();
+            return false;
+        }
+        catch (DbUpdateException ex) when (DatabaseConflicts.DeliveryReference(ex))
+        {
+            throw new EventFlow.Domain.Exceptions.ConflictException("A destination changed. Retry with the same key.")
+                { Code = "destination_changed" };
+        }
+        return true;
     }
 
     public async Task<Event?> GetEventByIdAsync(Guid eventId)
@@ -40,15 +62,18 @@ public class EventRepository : IEventRepository
 
     public async Task<EventPage> ListForProjectAsync(Guid projectId, EventHistoryQuery query, CancellationToken ct)
     {
+        var (from, before) = query.Bounds();
+        await using var snapshot = await _context.BeginSnapshotAsync(ct);
         var events = _context.Events.AsNoTracking().Where(evt => evt.ProjectId == projectId);
         if (query.EventType is { } eventType)
             events = events.Where(evt => evt.EventType == eventType);
 
-        var total = await events.CountAsync(ct);
-        var items = await events.OrderByDescending(evt => evt.CreatedAt).ThenBy(evt => evt.EventId)
-            .Skip((query.Page - 1) * query.PageSize).Take(query.PageSize)
-            .Select(evt => new EventSummary(evt.EventId, evt.ProjectId, evt.EventType, evt.CreatedAt, evt.Deliveries.Count))
-            .ToListAsync(ct);
+        if (query.EventId is { } id) events = events.Where(e => e.EventId == id);
+        if (from.HasValue) events = events.Where(e => e.CreatedAt >= from);
+        if (before.HasValue) events = events.Where(e => e.CreatedAt < before);
+        var total = await events.LongCountAsync(ct);
+        var items = await events.Page(query, e => e.CreatedAt, e => e.EventId).Summaries().ToListAsync(ct);
+        await snapshot.CommitAsync(ct);
         return new EventPage(items, total, query.Page, query.PageSize);
     }
 
@@ -113,14 +138,16 @@ public class EventRepository : IEventRepository
         }
     }
 
-    public async Task SaveChangesAsync()
+    public Task SaveChangesAsync() => SaveChangesAsync(default);
+
+    private async Task SaveChangesAsync(CancellationToken ct)
     {
         var queuedDeliveries = _deliveryJobs is null ? [] : _context.ChangeTracker.Entries<Delivery>()
             .Where(entry => entry.State == EntityState.Added)
             .Select(entry => entry.Entity.DeliveryId)
             .ToArray();
 
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(ct);
 
         foreach (var deliveryId in queuedDeliveries)
             _deliveryJobs?.EnqueueCommitted(deliveryId);

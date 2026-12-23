@@ -1,3 +1,5 @@
+using EventFlow.Domain.Exceptions;
+using Microsoft.EntityFrameworkCore;
 using EventFlow.Application.Interfaces;
 using Microsoft.AspNetCore.Identity;
 using EventFlow.Infrastructure.Identity;
@@ -17,14 +19,21 @@ public class IdentityRepository : IIdentityRepository
 
     public async Task<IdentityInfo> CreateIdentityAsync(string email, string password)
     {
-        // check if the user already exists
-        var existingUser = await _userManager.FindByNameAsync(email);
         var user = new ApplicationUser { UserName = email, Email = email };
-
-        var result = await _userManager.CreateAsync(user, password);
+        IdentityResult result;
+        try { result = await _userManager.CreateAsync(user, password); }
+        catch (DbUpdateException ex) when (DatabaseConflicts.Unique(ex, "UserNameIndex", "AspNetUsers.NormalizedUserName"))
+        {
+            throw new ConflictException("Email is already registered.") { Field = "email" };
+        }
         if (!result.Succeeded)
         {
-            throw new Exception(string.Join(", ", result.Errors.Select(e => e.Description)));
+            if (result.Errors.Any(e => e.Code is "DuplicateEmail" or "DuplicateUserName"))
+                throw new ConflictException("Email is already registered.") { Field = "email" };
+            var passwordErrors = result.Errors.Where(e => e.Code.StartsWith("Password")).Select(e => e.Description).ToArray();
+            if (passwordErrors.Length > 0)
+                throw new ValidationException(string.Join(" ", passwordErrors)) { Field = "password" };
+            throw new ValidationException("Enter a valid email.") { Field = "email" };
         }
         return new IdentityInfo { Id = user.Id, Email = user.Email };
     }

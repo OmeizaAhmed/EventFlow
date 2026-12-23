@@ -28,7 +28,9 @@ public class Project
     public static ProjectCreationResponse Create(string name, Guid createdByUserId)
     {
         if (string.IsNullOrWhiteSpace(name))
-            throw new ValidationException("Project name is required");
+            throw new ValidationException("Project name is required") { Field = "name" };
+        if (name.Length > 200 || name.Contains('\0'))
+            throw new ValidationException("Use a valid project name of at most 200 characters.") { Field = "name" };
     
 
         var newProject = new Project
@@ -47,7 +49,9 @@ public class Project
     public Project UpdateProject(string name)
     {
         if (string.IsNullOrWhiteSpace(name))
-            throw new ValidationException("Project name is required");
+            throw new ValidationException("Project name is required") { Field = "name" };
+        if (name.Length > 200 || name.Contains('\0'))
+            throw new ValidationException("Use a valid project name of at most 200 characters.") { Field = "name" };
         Name = name;
         UpdatedAt = DateTime.UtcNow;
         return this;
@@ -62,11 +66,11 @@ public class Project
         return key;
     }
 
-    public ApiKey RevokeApiKey(Guid apiKeyId, DateTime? revokedAt = null)
+    public ApiKey RevokeApiKey(Guid apiKeyId, DateTime? revokedAt = null, DateTime? now = null)
     {
         var key = _apiKeys.FirstOrDefault(k => k.ApiKeyId == apiKeyId && k.ProjectId == ProjectId)
                    ?? throw new NotFoundException("Api-key", apiKeyId);
-        key.Revoke(revokedAt);
+        key.Revoke(revokedAt, now ?? DateTime.UtcNow);
         return key;
     }
 

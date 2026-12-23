@@ -13,6 +13,10 @@ public class DeliveryConfiguration : IEntityTypeConfiguration<Delivery>
         builder.HasIndex(d => new { d.Status, d.NextRetryAt, d.CreatedAt });
         builder.HasIndex(d => new { d.Status, d.LeaseExpiresAt });
 
+        // Retain the narrow FK index for endpoint counts and delete checks.
+        builder.HasIndex(d => d.EndpointId);
+        builder.HasIndex(d => new { d.EndpointId, d.CreatedAt, d.DeliveryId }).IsDescending(false, true, false);
+
         builder.HasMany(d => d.Attempts)
                .WithOne(a => a.Delivery)
                .HasForeignKey(a => a.DeliveryId)

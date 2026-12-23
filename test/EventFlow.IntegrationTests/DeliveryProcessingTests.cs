@@ -226,8 +226,8 @@ public sealed class DeliveryProcessingTests : IAsyncLifetime
             };
         }
 
-        var first = Assert.Single(claims.Where(claim => claim is not null))!;
-        Assert.Single(claims.Where(claim => claim is null));
+        var first = Assert.Single(claims, claim => claim is not null)!;
+        Assert.Single(claims, claim => claim is null);
         Assert.NotNull(first.LeaseToken);
         Assert.NotEqual(Guid.Empty, first.LeaseToken.Value);
         Assert.NotNull(first.Event.Project);

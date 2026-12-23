@@ -13,9 +13,9 @@ public class UserRepository : IUserRepository
         _context = context;
     }
 
-    public async Task<DomainUser> GetUserByIdAsync(Guid userId)
+    public async Task<DomainUser> GetUserByIdAsync(Guid userId, CancellationToken ct = default)
     {
-        var user = await _context.DomainUsers.FirstOrDefaultAsync(u => u.UserId == userId);
+        var user = await _context.DomainUsers.FirstOrDefaultAsync(u => u.UserId == userId, ct);
         if (user == null)
         {
             throw new NotFoundException("User", userId);
@@ -46,10 +46,10 @@ public class UserRepository : IUserRepository
         await _context.DomainUsers.AddAsync(user);
         await _context.SaveChangesAsync();
     }
-    public async Task UpdateUserAsync(DomainUser user)
+    public async Task UpdateUserAsync(DomainUser user, CancellationToken ct = default)
     {
-        _context.DomainUsers.Update(user);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(ct);
+        await _context.Entry(user).ReloadAsync(ct);
     }
     public async Task DeleteUserAsync(Guid userId)
     {

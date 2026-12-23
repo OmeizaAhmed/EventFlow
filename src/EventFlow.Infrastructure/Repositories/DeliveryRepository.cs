@@ -16,6 +16,10 @@ public sealed class DeliveryRepository(EventFlowDbContext context, NotificationO
 {
     private const int CandidateBatchSize = 16;
 
+    internal Task PurgeExpiredReceiptsAsync(DateTime now, CancellationToken ct) =>
+        context.Set<Persistence.Configurations.ReplayReceipt>().Where(r => r.ExpiresAt <= now)
+            .OrderBy(r => r.ExpiresAt).Take(1000).ExecuteDeleteAsync(ct);
+
     public async Task<Delivery?> ClaimNextAsync(
         DateTime utcNow,
         TimeSpan leaseDuration,
@@ -132,7 +136,8 @@ public sealed class DeliveryRepository(EventFlowDbContext context, NotificationO
              (d.Status == DeliveryStatus.Processing && d.LeaseExpiresAt <= utcNow)) &&
             // Keep the lease/status predicates directly on the UPDATE target.
             // Related eligibility uses EXISTS instead of adding outer query joins.
-            context.WebhookEndpoints.Any(e => e.EndpointId == d.EndpointId && e.IsActive) &&
             context.Events.Any(e => e.EventId == d.EventId &&
+                context.WebhookEndpoints.Any(endpoint => endpoint.EndpointId == d.EndpointId &&
+                    endpoint.ProjectId == e.ProjectId && endpoint.IsActive) &&
                 context.Projects.Any(p => p.ProjectId == e.ProjectId && p.IsActive)));
 }

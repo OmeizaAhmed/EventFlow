@@ -36,7 +36,9 @@ namespace EventFlow.Application.DTOs
         string Url,
         string Description,
         bool IsActive,
-        DateTime CreatedAt
+        DateTime CreatedAt,
+        [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        bool? HasDeliveryHistory = null
     );
 
     // Additional DTOs for event subscriptions

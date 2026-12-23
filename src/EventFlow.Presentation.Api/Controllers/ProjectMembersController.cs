@@ -1,3 +1,4 @@
+using EventFlow.Application.DTOs;
 using EventFlow.Application.Interfaces;
 using EventFlow.Domain.Enums;
 using EventFlow.Domain.Exceptions;
@@ -12,14 +13,17 @@ namespace EventFlow.Presentation.Api.Controllers;
 public sealed class ProjectMembersController(IProjectService projects, ICurrentUser currentUser) : ControllerBase
 {
     [HttpGet]
+    [ProducesResponseType<ProjectMembersResponse>(200)]
     public async Task<IActionResult> List(Guid projectId) =>
         Ok(await projects.GetProjectMembersAsync(projectId, currentUser.UserId));
 
     [HttpGet("{membershipId:guid}")]
+    [ProducesResponseType<ProjectMemberResponse>(200)]
     public async Task<IActionResult> Get(Guid projectId, Guid membershipId) =>
         Ok(await projects.GetProjectMemberAsync(projectId, currentUser.UserId, membershipId));
 
     [HttpPost]
+    [ProducesResponseType<ProjectInvitationResponse>(201)]
     public async Task<IActionResult> Invite(Guid projectId, InviteProjectMember request)
     {
         var hasEmail = !string.IsNullOrWhiteSpace(request.Email);
@@ -35,18 +39,22 @@ public sealed class ProjectMembersController(IProjectService projects, ICurrentU
     }
 
     [HttpPut("{membershipId:guid}/role")]
+    [ProducesResponseType<UpdateMemberRoleResponse>(200)]
     public async Task<IActionResult> UpdateRole(Guid projectId, Guid membershipId, ChangeProjectMemberRole request) =>
         Ok(await projects.UpdateMemberRoleAsync(currentUser.UserId, membershipId, projectId, ParseRole(request.Role)));
 
     [HttpPost("{membershipId:guid}/deactivate")]
+    [ProducesResponseType<ProjectMemberResponse>(200)]
     public async Task<IActionResult> Deactivate(Guid projectId, Guid membershipId) =>
         Ok(await projects.SetMemberStatusAsync(currentUser.UserId, membershipId, projectId, isActive: false));
 
     [HttpPost("{membershipId:guid}/activate")]
+    [ProducesResponseType<ProjectMemberResponse>(200)]
     public async Task<IActionResult> Activate(Guid projectId, Guid membershipId) =>
         Ok(await projects.SetMemberStatusAsync(currentUser.UserId, membershipId, projectId, isActive: true));
 
     [HttpPost("{membershipId:guid}/transfer-ownership")]
+    [ProducesResponseType<ProjectMemberResponse>(200)]
     public async Task<IActionResult> TransferOwnership(Guid projectId, Guid membershipId) =>
         Ok(await projects.TransferOwnershipAsync(currentUser.UserId, membershipId, projectId));
 

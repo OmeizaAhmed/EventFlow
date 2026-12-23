@@ -60,18 +60,8 @@ namespace EventFlow.Application.Services
             {
                 throw new ForbiddenException("User does not have permission to view this endpoint.");
             }
-            var endpoint = await _endpointRepository.GetEndpointByIdAsync(endpointId);
-            if (endpoint == null || endpoint.ProjectId != projectId)
-            {
-                throw new NotFoundException("Endpoint", endpointId);
-            }
-            return new EndpointOutput(
-                endpoint.EndpointId,
-                endpoint.ProjectId,
-                endpoint.Url,
-                endpoint.Description,
-                endpoint.IsActive,
-                endpoint.CreatedAt);
+            return await _endpointRepository.DetailAsync(projectId, endpointId)
+                ?? throw new NotFoundException("Endpoint", endpointId);
         }
 
         public async Task<IEnumerable<EndpointOutput>> GetEndpointsAsync(Guid projectId, Guid userId)
@@ -81,14 +71,7 @@ namespace EventFlow.Application.Services
             {
                 throw new ForbiddenException("User does not have permission to view this endpoint.");
             }
-            var endpoints = await _endpointRepository.GetAllEndpointsAsync(projectId);
-            return endpoints.Select(endpoint => new EndpointOutput(
-                endpoint.EndpointId,
-                endpoint.ProjectId,
-                endpoint.Url,
-                endpoint.Description,
-                endpoint.IsActive,
-                endpoint.CreatedAt));
+            return await _endpointRepository.GetAllEndpointsAsync(projectId);
         }
 
         public async Task<EndpointOutput> UpdateEndpointAsync(UpdateEndpointInput input)
@@ -106,7 +89,6 @@ namespace EventFlow.Application.Services
             _destinations.ValidateUrl(string.IsNullOrWhiteSpace(input.Url) ? endpoint.Url : input.Url);
             endpoint.Update(input.Url, input.Description);
             await _endpointRepository.UpdateEndpointAsync(endpoint);
-            await _endpointRepository.SaveChangesAsync();
             _logger.LogInformation("Endpoint {EndpointId} updated in project {ProjectId}", endpoint.EndpointId, endpoint.ProjectId);
             return new EndpointOutput(
                 endpoint.EndpointId,
@@ -179,15 +161,18 @@ namespace EventFlow.Application.Services
             _logger.LogInformation("Endpoint {EndpointId} deactivated in project {ProjectId}", endpointId, projectId);
         }
 
-        // Additional methods for managing event subscriptions can be added here, following a similar pattern of permission checks and repository interactions.
+        private async Task RequireManagerAsync(Guid userId, Guid projectId)
+        {
+            var member = await _projectRepository.GetMembershipAsync(userId, projectId);
+            if (member?.CanReadProject() != true)
+                throw new NotFoundException("Project", projectId);
+            if (!member.CanManageEndpoints())
+                throw new ForbiddenException("Only project managers can access subscriptions.");
+        }
 
         public async Task<EventSubscriptionOutput> CreateSubscriptionAsync(CreateEventSubscriptionInput input)
         {
-            var membership = await _projectRepository.GetMembershipAsync(input.UserId, input.ProjectId);
-            if (membership == null || !membership.CanManageEndpoints())
-            {
-                throw new ForbiddenException("User does not have permission to create a subscription for this endpoint.");
-            }
+            await RequireManagerAsync(input.UserId, input.ProjectId);
             var endpoint = await _endpointRepository.GetEndpointByIdAsync(input.EndpointId);
             if (endpoint == null || endpoint.ProjectId != input.ProjectId)
             {
@@ -199,14 +184,10 @@ namespace EventFlow.Application.Services
             return new EventSubscriptionOutput(subscription.EventSubscriptionId, subscription.ProjectId, subscription.EndpointId, subscription.EventType, subscription.CreatedAt);
         }
 
-        public async Task<EventSubscriptionOutput> GetSubscriptionAsync(Guid subscriptionId, Guid projectId, Guid userId)
+        public async Task<EventSubscriptionOutput> GetSubscriptionAsync(Guid subscriptionId, Guid endpointId, Guid projectId, Guid userId)
         {
-            var membership = await _projectRepository.GetMembershipAsync(userId, projectId);
-            if (membership == null || !membership.CanManageEndpoints())
-            {
-                throw new ForbiddenException("User does not have permission to view this subscription.");
-            }
-            var subscription = await _endpointRepository.GetSubscriptionByIdAsync(subscriptionId);
+            await RequireManagerAsync(userId, projectId);
+            var subscription = await _endpointRepository.GetSubscriptionByIdAsync(subscriptionId, endpointId, projectId);
             if (subscription == null || subscription.ProjectId != projectId)
             {
                 throw new NotFoundException("Subscription", subscriptionId);
@@ -216,23 +197,18 @@ namespace EventFlow.Application.Services
 
         public async Task<IEnumerable<EventSubscriptionOutput>> GetSubscriptionsAsync(Guid endpointId, Guid projectId, Guid userId)
         {
-            var membership = await _projectRepository.GetMembershipAsync(userId, projectId);
-            if (membership == null || !membership.CanManageEndpoints())
-            {
-                throw new ForbiddenException("User does not have permission to view subscriptions for this endpoint.");
-            }
-            var subscriptions = await _endpointRepository.GetAllSubscriptionsAsync(endpointId);
+            await RequireManagerAsync(userId, projectId);
+            var endpoint = await _endpointRepository.GetEndpointByIdAsync(endpointId);
+            if (endpoint?.ProjectId != projectId)
+                throw new NotFoundException("Endpoint", endpointId);
+            var subscriptions = await _endpointRepository.GetAllSubscriptionsAsync(endpointId, projectId);
             return subscriptions.Select(subscription => new EventSubscriptionOutput(subscription.EventSubscriptionId, subscription.ProjectId, subscription.EndpointId, subscription.EventType, subscription.CreatedAt));
         }
 
         public async Task<EventSubscriptionOutput> UpdateSubscriptionAsync(UpdateEventSubscriptionInput input)
         {
-            var membership = await _projectRepository.GetMembershipAsync(input.UserId, input.ProjectId);
-            if (membership == null || !membership.CanManageEndpoints())
-            {
-                throw new ForbiddenException("User does not have permission to update this subscription.");
-            }
-            var subscription = await _endpointRepository.GetSubscriptionByIdAsync(input.SubscriptionId);
+            await RequireManagerAsync(input.UserId, input.ProjectId);
+            var subscription = await _endpointRepository.GetSubscriptionByIdAsync(input.SubscriptionId, input.EndpointId, input.ProjectId);
             if (subscription == null || subscription.ProjectId != input.ProjectId)
             {
                 throw new NotFoundException("Subscription", input.SubscriptionId);
@@ -243,14 +219,10 @@ namespace EventFlow.Application.Services
             return new EventSubscriptionOutput(subscription.EventSubscriptionId, subscription.ProjectId, subscription.EndpointId, subscription.EventType, subscription.CreatedAt);
         }
 
-        public async Task DeleteSubscriptionAsync(Guid subscriptionId, Guid projectId, Guid userId)
+        public async Task DeleteSubscriptionAsync(Guid subscriptionId, Guid endpointId, Guid projectId, Guid userId)
         {
-            var membership = await _projectRepository.GetMembershipAsync(userId, projectId);
-            if (membership == null || !membership.CanManageEndpoints())
-            {
-                throw new ForbiddenException("User does not have permission to delete this subscription.");
-            }
-            var subscription = await _endpointRepository.GetSubscriptionByIdAsync(subscriptionId);
+            await RequireManagerAsync(userId, projectId);
+            var subscription = await _endpointRepository.GetSubscriptionByIdAsync(subscriptionId, endpointId, projectId);
             if (subscription == null || subscription.ProjectId != projectId)
             {
                 throw new NotFoundException("Subscription", subscriptionId);

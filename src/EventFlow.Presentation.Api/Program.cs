@@ -20,23 +20,25 @@ try
         .ReadFrom.Configuration(builder.Configuration)
         .ReadFrom.Services(services), preserveStaticLogger: true);
 
-    builder.Services.AddOpenApi();
-    builder.Services.AddControllers();
+    builder.Services.AddOpenApi(EventFlow.Presentation.Api.ApiDocumentation.Configure);
+    builder.Services.AddControllers().ConfigureApiBehaviorOptions(options =>
+        options.InvalidModelStateResponseFactory = ApiProblem.InvalidModel);
     builder.Services.AddCors(options =>
     {
         var origins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
         options.AddDefaultPolicy(policy => policy
             .WithOrigins(origins)
-            .WithMethods("GET", "POST", "PUT", "DELETE")
+            .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE")
             .WithHeaders("Authorization", "Content-Type", "X-API-Key", "Idempotency-Key")
             .AllowCredentials());
     });
     builder.Services.AddEventFlowInfrastructure(builder.Configuration);
     builder.Services.AddApplicationServices();
+    builder.Services.AddSingleton(new EventFlow.Application.DTOs.PublicationPolicy(
+        builder.Configuration.GetValue<bool>("Ingestion:RejectInactiveProjects")));
     builder.Services.AddHttpContextAccessor();
     builder.Services.AddScoped<ICurrentUser, CurrentUser>();
     var app = builder.Build();
-    app.UseMiddleware<GlobalErrorHandler>();
     app.UseSerilogRequestLogging(options =>
     {
         options.MessageTemplate = "HTTP {RequestMethod} {RequestPath} responded {StatusCode} in {Elapsed:0.0000} ms";
@@ -48,6 +50,7 @@ try
         options.EnrichDiagnosticContext = (diagnosticContext, context) =>
             diagnosticContext.Set("TraceId", context.TraceIdentifier);
     });
+    app.UseMiddleware<GlobalErrorHandler>();
     app.UseHttpsRedirection();
     app.UseRouting();
     app.UseCors();

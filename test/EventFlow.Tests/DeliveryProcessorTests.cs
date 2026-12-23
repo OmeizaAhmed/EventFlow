@@ -354,14 +354,25 @@ public class DeliveryProcessorTests
         public Task<Delivery?> GetAsync(Guid projectId, Guid deliveryId, CancellationToken ct) =>
             Task.FromResult(_replay?.DeliveryId == deliveryId ? _replay : delivery);
 
-        public Task AddAsync(Delivery replay, CancellationToken ct)
+        public async Task<ReplaySource?> GetReplaySourceAsync(Guid projectId, Guid deliveryId, CancellationToken ct)
+        {
+            var source = await GetAsync(projectId, deliveryId, ct);
+            return source == null ? null : new ReplaySource(source, source.Event.EventType,
+                Destination.From(source.EndpointId, source.Endpoint.Description, source.Endpoint.Url, source.Endpoint.IsActive));
+        }
+
+        public Task<bool> ExistsAsync(Guid projectId, Guid deliveryId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<DeliverySummary?> FindReplayAsync(ReplayScope scope, CancellationToken ct) => throw new NotSupportedException();
+
+        public Task<DeliverySummary> AddAsync(Delivery replay, DeliverySummary receipt, ReplayScope? scope, CancellationToken ct)
         {
             Set(replay, nameof(Delivery.Event), delivery!.Event);
             Set(replay, nameof(Delivery.Endpoint), delivery.Endpoint);
             _replay = replay;
-            return Task.CompletedTask;
+            return Task.FromResult(receipt);
         }
 
+        public Task<DeliveryDetail?> DetailAsync(Guid projectId, Guid deliveryId, CancellationToken ct) => throw new NotSupportedException();
         public Task<DeliveryPage<DeliverySummary>> ListAsync(Guid projectId, DeliveryQuery query, CancellationToken ct) =>
             throw new NotSupportedException();
 

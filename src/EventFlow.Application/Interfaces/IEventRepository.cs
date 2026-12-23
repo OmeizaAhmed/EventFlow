@@ -13,7 +13,9 @@ namespace EventFlow.Application.Interfaces
         Task<EventPage> ListForProjectAsync(Guid projectId, EventHistoryQuery query, CancellationToken ct);
         Task<EventDetail?> GetForProjectAsync(Guid projectId, Guid eventId, CancellationToken ct);
         Task<IEnumerable<Event>> GetEventsByProjectIdAsync(Guid projectId);
-        Task<Event?> GetEventByIdempotencyKeyAsync(Guid projectId, string idempotencyKey);
+        Task<StoredPublication?> FindPublicationAsync(Guid projectId, string key, CancellationToken ct);
+        Task<bool> IsActiveAsync(Guid projectId, CancellationToken ct);
+        Task<bool> TryPublishAsync(Event evt, CancellationToken ct);
         Task<Event> UpdateEventAsync(Event evt);
         Task DeleteEventAsync(Guid eventId);
 

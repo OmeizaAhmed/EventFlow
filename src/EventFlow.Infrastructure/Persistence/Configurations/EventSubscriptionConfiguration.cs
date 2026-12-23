@@ -19,5 +19,8 @@ public class EventSubscriptionConfiguration : IEntityTypeConfiguration<EventSubs
         // A given endpoint can't subscribe to the same event type twice —
         // enforces at the DB level what WebhookEndpoint.Subscribe() already checks in memory
         builder.HasIndex(s => new { s.EndpointId, s.EventType }).IsUnique();
+        builder.HasIndex(s => new { s.EndpointId, s.CreatedAt, s.EventSubscriptionId }).IsDescending(false, true, false);
+        builder.HasIndex(s => s.ProjectId);
+        builder.HasIndex(s => new { s.ProjectId, s.EventType });
     }
 }

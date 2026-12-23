@@ -405,7 +405,7 @@ public partial class ProjectServiceTests
             return Task.FromResult<IEnumerable<ProjectWithUserRole>>(UserProjects);
         }
 
-        public Task<ProjectMembership?> GetMembershipAsync(Guid userId, Guid projectId)
+        public Task<ProjectMembership?> GetMembershipAsync(Guid userId, Guid projectId, CancellationToken ct = default)
         {
             MembershipLookups.Add((userId, projectId));
             var project = Projects.SingleOrDefault(p => p.ProjectId == projectId);
@@ -500,8 +500,10 @@ public partial class ProjectServiceTests
         }
         public Task<bool> DeleteApiKeyAsync(Guid apiKeyId) =>
             Task.FromResult(ApiKeys.RemoveAll(k => k.ApiKeyId == apiKeyId) > 0);
-        public Task<IEnumerable<ApiKey>> GetApiKeysByProjectIdAsync(Guid projectId) =>
-            Task.FromResult<IEnumerable<ApiKey>>(ApiKeys.Where(k => k.ProjectId == projectId).ToArray());
+        public Task<List<ApiKeyResponse>> KeyMetadataAsync(Guid projectId, Guid? keyId, DateTime now) =>
+            Task.FromResult(ApiKeys.Where(k => k.ProjectId == projectId && (!keyId.HasValue || k.ApiKeyId == keyId))
+                .Select(k => new ApiKeyResponse(k.ApiKeyId, k.ProjectId, k.KeyPrefix, k.IsLive, k.CreatedAt,
+                    k.RevokedAt, k.RevokedAt <= now)).ToList());
         public Task<ApiKey?> GetApiKeyByPrefixAsync(Guid projectId, string keyPrefix) =>
             Task.FromResult(ApiKeys.SingleOrDefault(k => k.ProjectId == projectId && k.KeyPrefix == keyPrefix));
     }

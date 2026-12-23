@@ -73,10 +73,10 @@ namespace EventFlow.Infrastructure.Repositories
             await _context.SaveChangesAsync();
             return true;
         }
-        public async Task<ProjectMembership?> GetMembershipAsync(Guid userId, Guid projectId)
+        public async Task<ProjectMembership?> GetMembershipAsync(Guid userId, Guid projectId, CancellationToken ct = default)
         {
             return await _context.ProjectMemberships.Include(m => m.Project)
-                .FirstOrDefaultAsync(m => m.UserId == userId && m.ProjectId == projectId && m.IsActive);
+                .FirstOrDefaultAsync(m => m.UserId == userId && m.ProjectId == projectId && m.IsActive, ct);
         }
 
         public Task<ProjectMembership?> GetMembershipByIdAsync(Guid projectId, Guid membershipId) =>
@@ -182,7 +182,13 @@ namespace EventFlow.Infrastructure.Repositories
         public async Task<ApiKey> AddApiKeyAsync(ApiKey apiKey)
         {
             _context.ApiKeys.Add(apiKey);
-            await _context.SaveChangesAsync();
+            try { await _context.SaveChangesAsync(); }
+            catch (DbUpdateException ex) when (DatabaseConflicts.Unique(ex,
+                "IX_ApiKeys_ProjectId_KeyPrefix", "ApiKeys.ProjectId, ApiKeys.KeyPrefix"))
+            {
+                throw new EventFlow.Domain.Exceptions.ConflictException("Key prefix unavailable. Retry the operation.")
+                    { Code = "key_prefix_conflict" };
+            }
             return apiKey;
         }
         public async Task<ApiKey> UpdateApiKeyAsync(ApiKey apiKey)
@@ -202,13 +208,17 @@ namespace EventFlow.Infrastructure.Repositories
             await _context.SaveChangesAsync();
             return true;
         }
-        public async Task<IEnumerable<ApiKey>> GetApiKeysByProjectIdAsync(Guid projectId)
+        public Task<List<ApiKeyResponse>> KeyMetadataAsync(Guid projectId, Guid? keyId, DateTime now)
         {
-            return await _context.ApiKeys.Where(k => k.ProjectId == projectId).ToListAsync();
+            var keys = _context.ApiKeys.AsNoTracking().Where(k => k.ProjectId == projectId);
+            if (keyId.HasValue) keys = keys.Where(k => k.ApiKeyId == keyId);
+            return keys.Select(k => new ApiKeyResponse(k.ApiKeyId, k.ProjectId, k.KeyPrefix,
+                k.IsLive, k.CreatedAt, k.RevokedAt, k.RevokedAt <= now)).ToListAsync();
         }
+
         public async Task<ApiKey?> GetApiKeyByPrefixAsync(Guid projectId,string keyPrefix)
         {
-            return await _context.ApiKeys.FirstOrDefaultAsync(k => k.ProjectId == projectId && k.KeyPrefix == keyPrefix);
+            return await _context.ApiKeys.AsNoTracking().FirstOrDefaultAsync(k => k.ProjectId == projectId && k.KeyPrefix == keyPrefix);
         }
 
        

@@ -21,6 +21,7 @@ public class Event
         if (string.IsNullOrWhiteSpace(payload))
             throw new ValidationException("Event payload cannot be empty");
 
+        var now = DateTime.UtcNow;
         var evt = new Event
         {
             EventId = Guid.NewGuid(),
@@ -28,7 +29,7 @@ public class Event
             EventType = eventType,
             Payload = payload,
             IdempotencyKey = idempotencyKey,
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = now.AddTicks(-(now.Ticks % 10))
         };
 
         // Raised, not handled here — a listener in Application reacts by

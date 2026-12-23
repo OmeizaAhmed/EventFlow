@@ -24,6 +24,7 @@ public sealed class ProjectInvitation
         ProjectMembershipRole role, DateTime now)
     {
         inviter.EnsureCanInvite(role);
+        now = now.AddTicks(-(now.Ticks % 10)); // PostgreSQL microsecond precision
         return new ProjectInvitation
         {
             Id = Guid.NewGuid(),

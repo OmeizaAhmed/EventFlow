@@ -16,7 +16,12 @@ namespace EventFlow.Application.DTOs
         bool IsLive,
         DateTime CreatedAt,
         DateTime? RevokedAt,
-        bool IsRevoked);
+        bool IsRevoked)
+    {
+        public string Status => IsRevoked ? "Revoked" : RevokedAt.HasValue ? "GracePeriod" : "Active";
+    }
+
+    public record PreviousKey(Guid ApiKeyId, DateTime RevokedAt);
 
     public record CreatedApiKeyResponse(
         Guid ApiKeyId,
@@ -24,5 +29,7 @@ namespace EventFlow.Application.DTOs
         string plainTextKey, // show to the user ONCE, never store
         string KeyPrefix,
         bool IsLive,
-        DateTime CreatedAt);
+        DateTime CreatedAt,
+        [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        PreviousKey? PreviousKey = null);
 }

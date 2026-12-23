@@ -16,7 +16,7 @@ namespace EventFlow.Application.Interfaces
         Task<Project> UpdateAsync(Project project);
         Task<bool> DeleteAsync(Guid projectId);
         // Returns an active membership with its Project loaded.
-        Task<ProjectMembership?> GetMembershipAsync(Guid userId, Guid projectId);
+        Task<ProjectMembership?> GetMembershipAsync(Guid userId, Guid projectId, CancellationToken ct = default);
         Task<ProjectMembership?> GetMembershipByIdAsync(Guid projectId, Guid membershipId);
         Task<IReadOnlyList<ProjectMembership>> ListMembershipsAsync(Guid projectId);
         Task<bool> HasMembershipAsync(Guid projectId, Guid userId);
@@ -40,7 +40,7 @@ namespace EventFlow.Application.Interfaces
         Task<ApiKey> AddApiKeyAsync(ApiKey apiKey);
         Task<ApiKey> UpdateApiKeyAsync(ApiKey apiKey);
         Task<bool> DeleteApiKeyAsync(Guid apiKeyId);
-        Task<IEnumerable<ApiKey>> GetApiKeysByProjectIdAsync(Guid projectId);
+        Task<List<ApiKeyResponse>> KeyMetadataAsync(Guid projectId, Guid? keyId, DateTime now);
         Task<ApiKey?> GetApiKeyByPrefixAsync(Guid projectId, string keyPrefix);
     }
 }

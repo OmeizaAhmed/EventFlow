@@ -134,6 +134,8 @@ public class ProjectMembership
 
     private void EnsureCanModify(ProjectMembership modifier)
     {
+        if (modifier.UserId == UserId)
+            throw new ValidationException("You cannot manage your own membership.");
         if (!modifier.CanManageMemberships() || modifier.ProjectId != ProjectId)
             throw new ForbiddenException("User does not have permission to manage this membership");
         if (Role is (ProjectMembershipRole.Owner or ProjectMembershipRole.Admin) &&

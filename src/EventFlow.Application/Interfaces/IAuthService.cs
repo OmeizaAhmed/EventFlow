@@ -7,5 +7,6 @@ public interface IAuthService
     Task<AuthOutput> LoginUserAsync(string email, string password);
     Task<AuthOutput?> RefreshTokenAsync(string refreshToken);
     Task LogoutAsync(string refreshToken);
+    Task<AuthUserResponse> EditProfileAsync(Guid userId, EditProfile input, CancellationToken ct);
     Task<AuthUserResponse> GetCurrentUserAsync(Guid userId);
 }

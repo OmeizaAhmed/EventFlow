@@ -34,5 +34,6 @@ public sealed class DeliveryJobs(
             cancellationToken.ThrowIfCancellationRequested();
             scheduler.Enqueue(deliveryId);
         }
+        await repository.PurgeExpiredReceiptsAsync(time.GetUtcNow().UtcDateTime, cancellationToken);
     }
 }

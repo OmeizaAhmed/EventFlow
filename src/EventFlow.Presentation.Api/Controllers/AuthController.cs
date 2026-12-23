@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 namespace EventFlow.Presentation.Api.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/auth")]
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
@@ -26,14 +26,16 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("login")]
+    [ProducesResponseType<TokenResponse>(200)]
     public async Task<IActionResult> Login([FromBody] LoginInput loginInput)
     {
         var auth = await _authService.LoginUserAsync(loginInput.Email, loginInput.Password);
         AddRefreshCookies(auth.RefreshToken, Response);
-        return Ok(new { Token = auth.AccessToken });
+        return Ok(new TokenResponse(auth.AccessToken));
     }
 
     [HttpPost("refresh")]
+    [ProducesResponseType<TokenResponse>(200)]
     public async Task<IActionResult> Refresh()
     {
         var refreshToken = GetRefreshTokenFromCookies(Request);
@@ -46,7 +48,7 @@ public class AuthController : ControllerBase
             return Unauthorized();
 
         AddRefreshCookies(auth.RefreshToken, Response);
-        return Ok(new { Token = auth.AccessToken });
+        return Ok(new TokenResponse(auth.AccessToken));
     }
 
     [HttpPost("logout")]
@@ -65,8 +67,15 @@ public class AuthController : ControllerBase
     public async Task<ActionResult<AuthUserResponse>> Me() =>
         Ok(await _authService.GetCurrentUserAsync(_currentUser.UserId));
 
+    [HttpPatch("me")]
+    [StrictQuery]
+    [Authorize(Policy = "ValidUserId")]
+    public async Task<ActionResult<AuthUserResponse>> Edit([FromBody] EditProfile input, CancellationToken ct) =>
+        Ok(await _authService.EditProfileAsync(_currentUser.UserId, input, ct));
+
     [HttpGet("secure")]
     [Authorize]
+    [ProducesResponseType<string>(200)]
     public IActionResult Secure()
     {
         return Ok("I am Secure");
@@ -108,3 +117,5 @@ public class AuthController : ControllerBase
 
 
 }
+
+public record TokenResponse(string Token);

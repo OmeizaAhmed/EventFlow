@@ -121,7 +121,7 @@ public sealed class EndpointServiceTests
         Seed(Project.Create("Other", Guid.NewGuid()).Project);
         var userId = Member(role);
         var expected = Output(endpoint);
-        Assert.Equal(expected, await _service.GetEndpointAsync(endpoint.EndpointId, ProjectId, userId));
+        Assert.Equal(expected with { HasDeliveryHistory = false }, await _service.GetEndpointAsync(endpoint.EndpointId, ProjectId, userId));
         Assert.Equal(expected, Assert.Single(await _service.GetEndpointsAsync(ProjectId, userId)));
     }
 
@@ -233,24 +233,30 @@ public sealed class EndpointServiceTests
         { Writes++; Items.Add(endpoint); return Task.FromResult(endpoint); }
         public Task<WebhookEndpoint?> GetEndpointByIdAsync(Guid id)
         { Reads++; return Task.FromResult(Items.SingleOrDefault(e => e.EndpointId == id)); }
-        public Task<IEnumerable<WebhookEndpoint>> GetAllEndpointsAsync(Guid projectId)
-        { Reads++; return Task.FromResult<IEnumerable<WebhookEndpoint>>(Items.Where(e => e.ProjectId == projectId).ToArray()); }
+        public Task<IEnumerable<EndpointOutput>> GetAllEndpointsAsync(Guid projectId)
+        { Reads++; return Task.FromResult(Items.Where(e => e.ProjectId == projectId).Select(Output)); }
         public Task<WebhookEndpoint> UpdateEndpointAsync(WebhookEndpoint endpoint)
-        { Writes++; return Task.FromResult(endpoint); }
+        { Writes++; Saves++; return Task.FromResult(endpoint); }
+        public Task<EndpointOutput?> DetailAsync(Guid projectId, Guid endpointId)
+        {
+            Reads++;
+            return Task.FromResult(Items.Where(e => e.ProjectId == projectId && e.EndpointId == endpointId)
+                .Select(e => Output(e) with { HasDeliveryHistory = false }).SingleOrDefault());
+        }
         public Task DeleteEndpointAsync(Guid id)
         { Writes++; Items.RemoveAll(e => e.EndpointId == id); return Task.CompletedTask; }
-        public Task<IEnumerable<WebhookEndpoint>> GetEndpointsByEventTypeAsync(Guid projectId, string eventType, bool onlyActive = true)
-        { Reads++; return Task.FromResult<IEnumerable<WebhookEndpoint>>(Items.Where(e => e.ProjectId == projectId && (!onlyActive || e.IsActive)).ToArray()); }
+        public Task<List<Guid>> GetActiveEndpointIdsAsync(Guid projectId, string eventType, CancellationToken ct)
+            => throw new NotSupportedException();
+
         public Task<EventSubscription> CreateSubscriptionAsync(EventSubscription subscription)
         { Writes++; return Task.FromResult(subscription); }
-        public Task<EventSubscription?> GetSubscriptionByIdAsync(Guid subscriptionId)
+        public Task<EventSubscription?> GetSubscriptionByIdAsync(Guid subscriptionId, Guid endpointId, Guid projectId)
         { Reads++; return Task.FromResult<EventSubscription?>(null); }
-        public Task<IEnumerable<EventSubscription>> GetAllSubscriptionsAsync(Guid endpointId)
+        public Task<IEnumerable<EventSubscription>> GetAllSubscriptionsAsync(Guid endpointId, Guid projectId)
         { Reads++; return Task.FromResult<IEnumerable<EventSubscription>>(Array.Empty<EventSubscription>()); }  
         public Task<EventSubscription> UpdateSubscriptionAsync(EventSubscription subscription)
         { Writes++; return Task.FromResult(subscription); }
         public Task DeleteSubscriptionAsync(Guid subscriptionId)
         { Writes++; Items.RemoveAll(e => e.EndpointId == subscriptionId); return Task.CompletedTask; }
-        public Task SaveChangesAsync() { Saves++; return Task.CompletedTask; }
     }
 }

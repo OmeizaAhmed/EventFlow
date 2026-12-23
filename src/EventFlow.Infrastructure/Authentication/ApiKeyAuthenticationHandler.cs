@@ -15,17 +15,19 @@ namespace EventFlow.Infrastructure.Authentication
     {
         private readonly IApiKeyService _apiKeyService;
         private readonly IProjectRepository _repository;
+        private readonly TimeProvider _clock;
 
         public ApiKeyAuthenticationHandler(
             IOptionsMonitor<AuthenticationSchemeOptions> options,
             ILoggerFactory logger,
             UrlEncoder encoder,
             IApiKeyService apiKeyService,
-            IProjectRepository repository)
+            IProjectRepository repository, TimeProvider? clock = null)
             : base(options, logger, encoder)
         {
             _apiKeyService = apiKeyService;
             _repository = repository;
+            _clock = clock ?? TimeProvider.System;
         }
 
         protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
@@ -46,7 +48,7 @@ namespace EventFlow.Infrastructure.Authentication
             // Same message for unknown / revoked / wrong secret so callers can't
             // tell which keys exist.
             if (apiKey is null
-                || apiKey.IsRevoked
+                || apiKey.RevokedAt <= _clock.GetUtcNow().UtcDateTime
                 || !_apiKeyService.Verify(presentedKey.ApiKey, apiKey.HashedKey))
             {
                 return AuthenticateResult.Fail("Invalid API key.");

@@ -2,11 +2,11 @@
 using EventFlow.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using EventFlow.Application.DTOs;
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
+using EventFlow.Application.Services;
+using EventFlow.Presentation.Api.Controllers;
 using EventFlow.Infrastructure.Authentication;
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/projects")]
 [Authorize(Policy = "ValidUserId")]
 public class ProjectsController : ControllerBase
 {
@@ -21,6 +21,7 @@ public class ProjectsController : ControllerBase
 
     //create project
     [HttpPost]
+    [ProducesResponseType<ProjectResponse>(201)]
     public async Task<IActionResult> CreateProject([FromBody] CreateProjectRequest request)
     {
         var response = await _projectService.CreateProjectAsync(_currentUser.UserId, request.Name);
@@ -29,21 +30,26 @@ public class ProjectsController : ControllerBase
 
     // Get all projects for the authenticated user
     [HttpGet]
+    [ProducesResponseType<ProjectResponse[]>(200)]
     public async Task<IActionResult> GetProjects()
     {
         var projects = await _projectService.GetProjectsByUserIdAsync(_currentUser.UserId);
         return Ok(projects);
     }
 
+    [StrictQuery]
     [HttpGet("{projectId}")]
-    public async Task<IActionResult> GetProjectById(Guid projectId)
-    {
-        var project = await _projectService.GetProjectByIdAsync(projectId, _currentUser.UserId);
-    
-        return Ok(project);
-    }
+    public Task<ProjectResponse> GetProjectById(Guid projectId, [FromServices] DashboardService dashboard,
+        CancellationToken ct, [FromQuery] bool includeDeadLetterCount = false) =>
+        dashboard.ContextAsync(projectId, includeDeadLetterCount, ct);
+
+    [StrictQuery]
+    [HttpGet("{projectId}/overview")]
+    public Task<Overview> Overview(Guid projectId, [FromServices] DashboardService dashboard, CancellationToken ct) =>
+        dashboard.OverviewAsync(projectId, ct);
 
     [HttpPut("{projectId}")]
+    [ProducesResponseType<ProjectResponse>(200)]
     public async Task<IActionResult> UpdateProject(Guid projectId, [FromBody] ProjectRequest request)
     {
         var project = await _projectService.UpdateProjectAsync(projectId, _currentUser.UserId, request.Name);
@@ -52,6 +58,7 @@ public class ProjectsController : ControllerBase
 
     // Activate a project
     [HttpPost("{projectId}/activate")]
+    [ProducesResponseType(204)]
     public async Task<IActionResult> ActivateProject(Guid projectId)
     {
         await _projectService.ActivateProjectAsync(projectId, _currentUser.UserId);
@@ -60,6 +67,7 @@ public class ProjectsController : ControllerBase
 
     // Deactivate a project
     [HttpPost("{projectId}/deactivate")]
+    [ProducesResponseType(204)]
     public async Task<IActionResult> DeactivateProject(Guid projectId)
     {
         await _projectService.DeactivateProjectAsync(projectId, _currentUser.UserId);

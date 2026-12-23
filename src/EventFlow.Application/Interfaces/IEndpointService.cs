@@ -17,9 +17,9 @@ namespace EventFlow.Application.Interfaces
 
         // Additional methods for managing event subscriptions
         Task<EventSubscriptionOutput> CreateSubscriptionAsync(CreateEventSubscriptionInput input);
-        Task<EventSubscriptionOutput> GetSubscriptionAsync(Guid subscriptionId, Guid projectId, Guid userId);
+        Task<EventSubscriptionOutput> GetSubscriptionAsync(Guid subscriptionId, Guid endpointId, Guid projectId, Guid userId);
         Task<IEnumerable<EventSubscriptionOutput>> GetSubscriptionsAsync(Guid endpointId, Guid projectId, Guid userId);
         Task<EventSubscriptionOutput> UpdateSubscriptionAsync(UpdateEventSubscriptionInput input);
-        Task DeleteSubscriptionAsync(Guid subscriptionId, Guid projectId, Guid userId);
+        Task DeleteSubscriptionAsync(Guid subscriptionId, Guid endpointId, Guid projectId, Guid userId);
     }
 }

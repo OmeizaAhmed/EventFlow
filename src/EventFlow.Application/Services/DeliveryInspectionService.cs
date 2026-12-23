@@ -9,9 +9,9 @@ namespace EventFlow.Application.Services;
 public sealed class DeliveryInspectionService(IDeliveryInspectionRepository deliveries,
     IProjectRepository projects, ILogger<DeliveryInspectionService> logger)
 {
-    private async Task<ProjectMembership> AuthorizeAsync(Guid projectId, Guid userId, bool replay = false)
+    private async Task<ProjectMembership> AuthorizeAsync(Guid projectId, Guid userId, CancellationToken ct, bool replay = false)
     {
-        var member = await projects.GetMembershipAsync(userId, projectId);
+        var member = await projects.GetMembershipAsync(userId, projectId, ct);
         if (member is null || !member.IsActive)
             throw new NotFoundException("Project", projectId);
         if (replay && !member.CanManageEvents())
@@ -21,44 +21,43 @@ public sealed class DeliveryInspectionService(IDeliveryInspectionRepository deli
 
     public async Task<DeliveryPage<DeliverySummary>> ListAsync(Guid projectId, Guid userId, DeliveryQuery query, CancellationToken ct)
     {
-        await AuthorizeAsync(projectId, userId);
+        await AuthorizeAsync(projectId, userId, ct);
         return await deliveries.ListAsync(projectId, query, ct);
     }
 
     public async Task<DeliveryDetail> GetAsync(Guid projectId, Guid deliveryId, Guid userId, CancellationToken ct)
     {
-        await AuthorizeAsync(projectId, userId);
-        var delivery = await RequireDeliveryAsync(projectId, deliveryId, ct);
-        // Counts are read separately so a large attempt history is never materialized.
-        var attempts = await deliveries.AttemptsAsync(deliveryId, 1, 1, ct);
-        return new(Summary(delivery, attempts.TotalCount), delivery.Event.Payload, delivery.Endpoint.Url);
+        await AuthorizeAsync(projectId, userId, ct);
+        return await deliveries.DetailAsync(projectId, deliveryId, ct) ?? throw new NotFoundException("Delivery", deliveryId);
     }
 
     public async Task<DeliveryPage<DeliveryAttemptOutput>> AttemptsAsync(Guid projectId, Guid deliveryId,
         Guid userId, int page, int pageSize, CancellationToken ct)
     {
-        await AuthorizeAsync(projectId, userId);
-        await RequireDeliveryAsync(projectId, deliveryId, ct);
+        await AuthorizeAsync(projectId, userId, ct);
+        if (!await deliveries.ExistsAsync(projectId, deliveryId, ct))
+            throw new NotFoundException("Delivery", deliveryId);
         return await deliveries.AttemptsAsync(deliveryId, page, pageSize, ct);
     }
 
-    public async Task<DeliverySummary> ReplayAsync(Guid projectId, Guid deliveryId, Guid userId, CancellationToken ct)
+    public async Task<DeliverySummary> ReplayAsync(Guid projectId, Guid deliveryId, Guid userId, CancellationToken ct, string? key = null)
     {
-        var member = await AuthorizeAsync(projectId, userId, replay: true);
-        var source = await RequireDeliveryAsync(projectId, deliveryId, ct);
+        var member = await AuthorizeAsync(projectId, userId, ct, replay: true);
+        var scope = key == null ? null : new ReplayScope(projectId, deliveryId, userId, key);
+        if (scope != null && await deliveries.FindReplayAsync(scope, ct) is { } previous)
+            return previous;
+        var source = await deliveries.GetReplaySourceAsync(projectId, deliveryId, ct)
+            ?? throw new NotFoundException("Delivery", deliveryId);
         if (!member.Project.IsActive || !source.Endpoint.IsActive)
             throw new ConflictException("The project and endpoint must be active to replay a delivery.");
-        var replay = source.Replay();
-        await deliveries.AddAsync(replay, ct);
-        logger.LogInformation("Delivery {DeliveryId} replayed as {ReplayId} in project {ProjectId} by user {UserId}",
-            deliveryId, replay.DeliveryId, projectId, userId);
-        return new(replay.DeliveryId, replay.EventId, replay.EndpointId, deliveryId,
-            source.Event.EventType, replay.Status.ToString(), replay.CreatedAt, null, 0);
+        var replay = source.Delivery.Replay();
+        var receipt = new DeliverySummary(replay.DeliveryId, replay.EventId, replay.EndpointId, deliveryId,
+            source.EventType, replay.Status.ToString(), replay.CreatedAt, null, 0,
+            source.Endpoint);
+        var result = await deliveries.AddAsync(replay, receipt, scope, ct);
+        if (result.DeliveryId == replay.DeliveryId)
+            logger.LogInformation("Delivery {DeliveryId} replayed as {ReplayId} in project {ProjectId} by user {UserId}",
+                deliveryId, result.DeliveryId, projectId, userId);
+        return result;
     }
-
-    private async Task<Delivery> RequireDeliveryAsync(Guid projectId, Guid deliveryId, CancellationToken ct)
-        => await deliveries.GetAsync(projectId, deliveryId, ct) ?? throw new NotFoundException("Delivery", deliveryId);
-
-    private static DeliverySummary Summary(Delivery d, int count) => new(d.DeliveryId, d.EventId, d.EndpointId,
-        d.ReplayOfDeliveryId, d.Event.EventType, d.Status.ToString(), d.CreatedAt, d.NextRetryAt, count);
 }

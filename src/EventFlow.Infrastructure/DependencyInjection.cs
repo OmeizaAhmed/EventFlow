@@ -70,6 +70,7 @@ public static class DependencyInjection
         services.AddScoped<IEventRepository, EventRepository>();
         services.AddScoped<DeliveryRepository>();
         services.AddScoped<IDeliveryRepository>(provider => provider.GetRequiredService<DeliveryRepository>());
+        services.AddScoped<IDashboardRepository, DashboardRepository>();
         services.AddScoped<IDeliveryInspectionRepository, DeliveryInspectionRepository>();
 
         // Services

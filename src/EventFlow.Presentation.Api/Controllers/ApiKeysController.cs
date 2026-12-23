@@ -1,11 +1,12 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using EventFlow.Application.DTOs;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Mvc;
 using EventFlow.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 
 namespace EventFlow.Presentation.Api.Controllers
 {
-    [Route("api/projects/{projectId}/[controller]")]
+    [Route("api/projects/{projectId}/apikeys")]
     [ApiController]
     [Authorize(Policy = "ValidUserId")]
     public class ApiKeysController : ControllerBase
@@ -19,6 +20,7 @@ namespace EventFlow.Presentation.Api.Controllers
         }
         // create api key for a project
         [HttpPost]
+        [ProducesResponseType<CreatedApiKeyResponse>(201)]
         public async Task<IActionResult> CreateApiKey(Guid projectId, [FromBody] CreateApiKeyRequest request)
         {
             var response = await _projectService.GenerateApiKeyAsync(projectId, _currentUser.UserId, request.IsLive);
@@ -28,6 +30,7 @@ namespace EventFlow.Presentation.Api.Controllers
         // get api key by id
 
         [HttpGet("{apiKeyId}")]
+        [ProducesResponseType<ApiKeyResponse>(200)]
         public async Task<IActionResult> GetApiKeyById(Guid projectId, Guid apiKeyId)
         {
             var response = await _projectService.GetApiKeyByIdAsync(projectId, _currentUser.UserId, apiKeyId);
@@ -36,6 +39,7 @@ namespace EventFlow.Presentation.Api.Controllers
 
         // get all api keys for a project
         [HttpGet]
+        [ProducesResponseType<ApiKeyResponse[]>(200)]
         public async Task<IActionResult> GetApiKeys(Guid projectId)
         {
             var response = await _projectService.ListApiKeysAsync(projectId, _currentUser.UserId);
@@ -44,6 +48,7 @@ namespace EventFlow.Presentation.Api.Controllers
 
         // revoke api key
         [HttpPost("{apiKeyId}/revoke")]
+        [ProducesResponseType(204)]
         public async Task<IActionResult> RevokeApiKey(Guid projectId, Guid apiKeyId)
         {
             await _projectService.RevokeApiKeyAsync(projectId, _currentUser.UserId, apiKeyId);
@@ -51,11 +56,13 @@ namespace EventFlow.Presentation.Api.Controllers
         }
         // rotate api key
         [HttpPost("{apiKeyId}/rotate")]
-        public async Task<IActionResult> RotateApiKey(Guid projectId, Guid apiKeyId, [FromBody] CreateApiKeyRequest request)
+        public async Task<ActionResult<CreatedApiKeyResponse>> RotateApiKey(Guid projectId, Guid apiKeyId, [FromBody] RotateApiKeyRequest request)
         {
             var response = await _projectService.RotateApiKeyAsync(projectId, _currentUser.UserId, apiKeyId, request.IsLive);
             return Ok(response);
         }
     }
+    [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+    public record RotateApiKeyRequest([property: JsonRequired] bool IsLive);
     public record CreateApiKeyRequest(bool IsLive);
 }

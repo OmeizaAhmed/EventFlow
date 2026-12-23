@@ -16,10 +16,12 @@ public class EventService : IEventService
     private readonly IEndpointRepository _endpointRepository;
     private readonly IProjectRepository _projectRepository;
     private readonly ILogger<EventService> _logger;
+    private readonly PublicationPolicy _policy;
 
     public EventService(IEventRepository eventRepository, IEndpointRepository endpointRepository,
-        IProjectRepository projectRepository, ILogger<EventService>? logger = null)
+        IProjectRepository projectRepository, PublicationPolicy policy, ILogger<EventService>? logger = null)
     {
+        _policy = policy;
         _eventRepository = eventRepository;
         _endpointRepository = endpointRepository;
         _projectRepository = projectRepository;
@@ -28,47 +30,55 @@ public class EventService : IEventService
 
     public async Task<EventPage> ListAsync(Guid projectId, Guid userId, EventHistoryQuery query, CancellationToken ct)
     {
-        await RequireProjectReaderAsync(projectId, userId);
+        await RequireProjectReaderAsync(projectId, userId, ct);
         return await _eventRepository.ListForProjectAsync(projectId, query, ct);
     }
 
     public async Task<EventDetail> GetAsync(Guid projectId, Guid eventId, Guid userId, CancellationToken ct)
     {
-        await RequireProjectReaderAsync(projectId, userId);
+        await RequireProjectReaderAsync(projectId, userId, ct);
         return await _eventRepository.GetForProjectAsync(projectId, eventId, ct)
             ?? throw new NotFoundException("Event", eventId);
     }
 
-    private async Task RequireProjectReaderAsync(Guid projectId, Guid userId)
+    private async Task RequireProjectReaderAsync(Guid projectId, Guid userId, CancellationToken ct)
     {
-        var member = await _projectRepository.GetMembershipAsync(userId, projectId);
+        var member = await _projectRepository.GetMembershipAsync(userId, projectId, ct);
         if (member?.CanReadProject() != true)
             throw new NotFoundException("Project", projectId);
     }
 
-    public async Task<Event> CreateEventAsync(EventInput eventInput)
+    public async Task<PublicationReceipt> CreateEventAsync(EventInput input, CancellationToken ct = default)
     {
-        // Check for idempotency
-        var existingEvent = await _eventRepository.GetEventByIdempotencyKeyAsync(eventInput.ProjectId, eventInput.IdempotencyKey);
-        if (existingEvent != null)
-        {
-            _logger.LogInformation("Duplicate event publication resolved to event {EventId} in project {ProjectId}", existingEvent.EventId, eventInput.ProjectId);
-            return existingEvent;
-        }
-        var endpoints = await _endpointRepository.GetEndpointsByEventTypeAsync(eventInput.ProjectId, eventInput.EventType);
-        // Create the event
-        var newEvent = Event.Create(eventInput.ProjectId, eventInput.EventType, JsonSerializer.Serialize(eventInput.Payload), eventInput.IdempotencyKey);
+        var type = EventSubscription.NormalizeType(input.EventType);
+        var payload = JsonSerializer.Serialize(input.Payload);
+        var existing = await _eventRepository.FindPublicationAsync(input.ProjectId, input.IdempotencyKey, ct);
+        if (existing != null) return Resolve(existing);
 
-        // create deliveries for each endpoint
-        foreach (var endpoint in endpoints)
-        {
-            var delivery = Delivery.Create(newEvent.EventId, endpoint.EndpointId);
-            _eventRepository.AddDelivery(delivery);
-        }
+        if (_policy.RejectInactiveProjects && !await _eventRepository.IsActiveAsync(input.ProjectId, ct))
+            throw new ConflictException("Reactivate the project before publishing.") { Code = "project_inactive" };
 
-        _eventRepository.AddEvent(newEvent);
-        await _eventRepository.SaveChangesAsync();
-        _logger.LogInformation("Published event {EventId} in project {ProjectId} with {DeliveryCount} queued deliveries", newEvent.EventId, eventInput.ProjectId, endpoints.Count());
-        return newEvent;
+        var endpoints = await _endpointRepository.GetActiveEndpointIdsAsync(input.ProjectId, type, ct);
+        var evt = Event.Create(input.ProjectId, type, payload, input.IdempotencyKey);
+        foreach (var id in endpoints)
+            _eventRepository.AddDelivery(Delivery.Create(evt.EventId, id));
+
+        if (!await _eventRepository.TryPublishAsync(evt, ct))
+            return Resolve(await _eventRepository.FindPublicationAsync(input.ProjectId, input.IdempotencyKey, ct)
+                ?? throw new ConflictException("Retry publication using the same key."));
+
+        _logger.LogInformation("Published event {EventId} in project {ProjectId} with {DeliveryCount} queued deliveries",
+            evt.EventId, input.ProjectId, endpoints.Count);
+        return new(evt.EventId, evt.CreatedAt, endpoints.Count);
+
+        PublicationReceipt Resolve(StoredPublication stored)
+        {
+            // jsonb can reorder properties and change insignificant whitespace and number formatting.
+            if (stored.EventType.Trim().ToLowerInvariant() != type ||
+                !JsonElement.DeepEquals(JsonElement.Parse(stored.Payload), JsonElement.Parse(payload)))
+                throw new ConflictException("This idempotency key was already used for a different event.")
+                    { Code = "idempotency_conflict", Field = "Idempotency-Key" };
+            return stored.Receipt;
+        }
     }
 }

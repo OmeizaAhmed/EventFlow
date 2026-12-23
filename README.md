@@ -12,9 +12,11 @@ invitations. Hangfire runs webhook delivery and notification jobs. SMTP email
 can notify project owners of dead-lettered deliveries and send invitations to
 registered users.
 
-The React client has a welcome page and an invitation sign-in and acceptance
-screen. The next milestone is the delivery dashboard, from project selection
-through delivery filtering, attempt inspection, and replay.
+The dashboard API includes paged directories, project overview, profile editing,
+delivery summaries and idempotent action receipts. See the [implementation report](docs/Backend_Implementation_Report.md),
+[frontend migration guide](docs/Frontend_API_Migration_Guide.md) and
+[generated OpenAPI document](docs/EventFlow_Backend_API.openapi.json).
+Existing unpaged reads remain available while clients migrate.
 
 ## Technology stack
 
@@ -56,7 +58,7 @@ dotnet run --project src/EventFlow.Presentation.Api --launch-profile https
 ```
 
 The update applies all pending migrations, including `NotificationOutbox`,
-`AddProjectInvitations`, and `AddRefreshTokenSessions`. The API initializes the
+`AddProjectInvitations`, `AddRefreshTokenSessions`, and `DashboardQueriesAndReplayReceipts`. The API initializes the
 `hangfire` schema during startup when a Hangfire server is enabled. The database role needs permission
 to apply the EF migrations and create or upgrade the Hangfire schema.
 
@@ -80,8 +82,12 @@ HTTPS launch profile. Email delivery is disabled by default. See
 2. Register webhook endpoints and subscribe them to event types.
 3. Publish with `POST /api/projects/{projectId}/events`, a live API key in the
    `Authorization: Bearer` or `X-API-Key` header, and an `Idempotency-Key` header.
-4. The API returns `202 Accepted`. EventFlow stores the event and queues
-   deliveries for matching subscriptions.
+4. The API returns `202 Accepted` with the event ID, creation time, original
+   delivery count and a Location header. New event types are trimmed and
+   lowercased before matching and storage. Identical retries reuse the receipt.
+   Reusing a key for different input returns 409. Enable
+   `Ingestion__RejectInactiveProjects=true` after coordinating with publishers
+   to reject new publications while inactive. Accepted retries remain available.
 5. Delivery attempts are signed and sent asynchronously.
 6. Temporary failures are retried automatically within the retry policy.
 7. Successful deliveries become `Delivered`. Permanent failures and exhausted
@@ -207,8 +213,9 @@ avoid duplicating work already in flight. Inactive destinations also return `409
 Replay preserves the original delivery and attempts, creates a new delivery with
 `replayOfDeliveryId` pointing to the source, and starts a fresh retry budget. It
 reuses the stored event/payload and the same endpoint, using that endpoint's current
-URL and signing key when sent. It does not re-evaluate event subscriptions. Each
-successful replay POST creates a new delivery; repeated POSTs are not idempotent.
+URL and signing key when sent. It does not re-evaluate event subscriptions. An
+optional `Idempotency-Key` reuses the queued receipt for 24 hours within the
+project, source delivery and caller. Without a key each success creates a new delivery.
 Receivers see the same event ID but a new delivery ID. The normal background worker
 handles replays asynchronously, including retries and dead-lettering.
 
@@ -295,7 +302,10 @@ Run the backend suite from the repository root.
 dotnet test EventFlow.slnx
 ```
 
-The integration tests use isolated SQLite databases by default. The
+The integration tests use isolated SQLite databases by default.
+Set `EVENTFLOW_DASHBOARD_TEST_POSTGRES` to a disposable PostgreSQL admin connection
+to exercise migrations, summaries, SQL paging and concurrent writes on PostgreSQL.
+The dashboard tests create and drop randomly named test databases. The
 [delivery test guide](DELIVERY_TEST_GUIDE.md) covers PostgreSQL-backed delivery
 tests and a manual end-to-end run with a local HTTPS receiver.
 

@@ -8,7 +8,7 @@ using EventFlow.Application.DTOs;
 namespace EventFlow.Presentation.Api.Controllers;
 
 [ApiController]
-[Route("api/projects/{projectId}/[controller]")]
+[Route("api/projects/{projectId}/events")]
 public class EventsController: ControllerBase
 {
     private readonly IEventService _eventService;
@@ -19,6 +19,7 @@ public class EventsController: ControllerBase
         _currentUser = currentUser;
     }
 
+    [StrictQuery]
     [HttpGet]
     [Authorize(Policy = "ValidUserId")]
     public async Task<ActionResult<EventPage>> List(Guid projectId, [FromQuery] EventHistoryQuery query, CancellationToken ct) =>
@@ -31,19 +32,13 @@ public class EventsController: ControllerBase
 
     [Authorize(AuthenticationSchemes = ApiKeyDefaults.Scheme, Policy = ApiKeyDefaults.LiveKeyPolicy)]
     [HttpPost]
-    public async Task<IActionResult> CreateEvent(Guid projectId, [FromBody] EventRequest eventRequest)
+    [ProducesResponseType<PublicationReceipt>(StatusCodes.Status202Accepted)]
+    public async Task<IActionResult> CreateEvent(Guid projectId, [FromBody] EventRequest eventRequest,
+        [FromHeader(Name = "Idempotency-Key")] string key, CancellationToken ct)
     {
-        // get Idempotency-Key from header
-        var idempotencyKey = Request.Headers["Idempotency-Key"].FirstOrDefault();
-        if (string.IsNullOrEmpty(idempotencyKey))
-        {
-            return BadRequest("Idempotency-Key header is required.");
-        }
-        var input = new EventInput(projectId, eventRequest.EventType, eventRequest.Payload, idempotencyKey);
-        var newEvent = await _eventService.CreateEventAsync(input);
-        // return accepted
-        return Accepted();
+        var input = new EventInput(projectId, eventRequest.EventType, eventRequest.Payload,
+            IdempotencyHeader.Validate(Request, key)!);
+        var receipt = await _eventService.CreateEventAsync(input, ct);
+        return AcceptedAtAction(nameof(Get), new { projectId, eventId = receipt.EventId }, receipt);
     }
-
-    
 }
