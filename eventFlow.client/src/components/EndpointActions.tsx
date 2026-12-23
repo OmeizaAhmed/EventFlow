@@ -9,7 +9,8 @@ import { Button, Field } from './Controls'
 import { RowActions } from './RowActions'
 import { Modal } from './Overlay'
 import { useToast } from './toast-context'
-import { useEndpointError, useEndpointResource } from './useEndpointResource'
+import { useApiError } from './useApiError'
+import { useEndpointResource } from './useEndpointResource'
 
 export type EndpointAction = 'Edit' | 'Activate' | 'Deactivate' | 'Delete'
 type Props = { projectId: string; endpoint: Endpoint; refresh: (action: EndpointAction) => void }
@@ -47,7 +48,7 @@ export function EndpointActionDialog({ projectId, endpoint, refresh, action, clo
 }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const describeError = useEndpointError()
+  const describeError = useApiError()
   const notify = useToast()
   const { endpointId, url, description } = endpoint
   const editing = action === 'Edit'

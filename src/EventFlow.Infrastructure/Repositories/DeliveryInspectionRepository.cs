@@ -5,6 +5,7 @@ using EventFlow.Infrastructure.Persistence;
 using EventFlow.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using EventFlow.Domain.Enums;
+using EventFlow.Domain.Exceptions;
 using System.Text.Json;
 using System.Text;
 using System.Security.Cryptography;
@@ -51,8 +52,33 @@ public sealed class DeliveryInspectionRepository(
         context.ProjectDeliveries(projectId).Where(d => d.DeliveryId == deliveryId)
             .Select(d => new DeliveryDetail(new DeliverySummary(d.DeliveryId, d.EventId, d.EndpointId, d.ReplayOfDeliveryId,
                 d.Event.EventType, d.Status.ToString(), d.CreatedAt, d.NextRetryAt, d.Attempts.Count,
-                Destination.From(d.EndpointId, d.Endpoint.Description, d.Endpoint.Url, d.Endpoint.IsActive)),
+                Destination.From(d.EndpointId, d.Endpoint.Description, d.Endpoint.Url, d.Endpoint.IsActive),
+                d.DeadLetterReadAt, d.DeadLetterReadBy),
                 d.Event.Payload, d.Endpoint.Url)).SingleOrDefaultAsync(ct);
+
+    private static IQueryable<Delivery> UnreadDeadLetters(IQueryable<Delivery> rows) =>
+        rows.Where(d => d.Status == DeliveryStatus.DeadLetter && d.DeadLetterReadAt == null);
+
+    public Task<long> UnreadDeadLettersAsync(Guid projectId, CancellationToken ct) =>
+        UnreadDeadLetters(context.ProjectDeliveries(projectId)).LongCountAsync(ct);
+
+    public async Task MarkDeadLetterReadAsync(Guid projectId, Guid deliveryId, Guid userId, CancellationToken ct)
+    {
+        // The unread predicate and both assignments share one UPDATE. Concurrent readers cannot overwrite the first.
+        var now = clock.GetUtcNow().UtcDateTime;
+        var target = context.ProjectDeliveries(projectId).Where(d => d.DeliveryId == deliveryId);
+        var changed = await UnreadDeadLetters(context.Deliveries)
+            .Where(d => target.Select(row => row.DeliveryId).Contains(d.DeliveryId))
+            .ExecuteUpdateAsync(update => update
+                .SetProperty(d => d.DeadLetterReadAt, (DateTime?)now)
+                .SetProperty(d => d.DeadLetterReadBy, (Guid?)userId), ct);
+        if (changed != 0) return;
+
+        var status = await target.Select(d => (DeliveryStatus?)d.Status).SingleOrDefaultAsync(ct);
+        if (status == null) throw new NotFoundException("Delivery", deliveryId);
+        if (status != DeliveryStatus.DeadLetter)
+            throw new ConflictException("Only dead-lettered deliveries can be marked as read.");
+    }
 
     public Task<bool> ExistsAsync(Guid projectId, Guid deliveryId, CancellationToken ct) =>
         context.ProjectDeliveries(projectId).AnyAsync(d => d.DeliveryId == deliveryId, ct);

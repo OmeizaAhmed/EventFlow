@@ -52,12 +52,11 @@ export function eventsLoader({ params, request }: LoaderFunctionArgs) {
   const { signal } = request
   const query = readEventQuery(new URL(request.url).searchParams)
   return guarded(request, async () => {
-    const [events, endpoints, deadLetters] = await Promise.all([
+    const [events, endpoints] = await Promise.all([
       query.eventType.length > eventTypeLimit ? null : listEvents(id, signal, query),
       optional(listEndpoints(id, signal)),
-      optional(listDeliveries(id, signal, { status: 'DeadLetter', pageSize: '1' })),
     ])
-    return { query, events, endpoints, deadLetters: deadLetters?.totalCount }
+    return { query, events, endpoints }
   })
 }
 
@@ -67,45 +66,27 @@ export function eventDetailsLoader({ params, request }: LoaderFunctionArgs) {
   const { signal } = request
   const { page } = readEventQuery(new URL(request.url).searchParams)
   return guarded(request, async () => {
-    const [event, deliveries, endpoints, deadLetters] = await Promise.all([
+    const [event, deliveries, endpoints] = await Promise.all([
       getEvent(id, eventId, signal),
       optional(listDeliveries(id, signal, { eventId, page: String(page), pageSize: String(defaultPageSize) })),
       optional(listEndpoints(id, signal)),
-      optional(listDeliveries(id, signal, { status: 'DeadLetter', pageSize: '1' })),
     ])
-    return { event, deliveries, endpoints, deadLetters: deadLetters?.totalCount }
-  })
-}
-
-// Settings and API keys use workspace project data and only need the sidebar count here.
-export function projectActivityLoader({ params, request }: LoaderFunctionArgs) {
-  return guarded(request, async () => {
-    const deadLetters = await optional(listDeliveries(params.projectId!, request.signal, {
-      status: 'DeadLetter', pageSize: '1',
-    }))
-    return { deadLetters: deadLetters?.totalCount }
+    return { event, deliveries, endpoints }
   })
 }
 
 export function membersLoader({ params, request }: LoaderFunctionArgs) {
   const id = params.projectId!
   return guarded(request, async () => {
-    const [roster, deadLetters] = await Promise.all([
-      optional(listMembers(id, request.signal)),
-      optional(listDeliveries(id, request.signal, { status: 'DeadLetter', pageSize: '1' })),
-    ])
-    return { members: roster?.members, deadLetters: deadLetters?.totalCount }
+    const roster = await optional(listMembers(id, request.signal))
+    return { members: roster?.members }
   })
 }
 
 export function endpointsLoader({ params, request }: LoaderFunctionArgs) {
   const id = params.projectId!
   return guarded(request, async () => {
-    const [endpoints, deadLetters] = await Promise.all([
-      optional(listEndpoints(id, request.signal)),
-      optional(listDeliveries(id, request.signal, { status: 'DeadLetter', pageSize: '1' })),
-    ])
-    return { endpoints, deadLetters: deadLetters?.totalCount }
+    return { endpoints: await optional(listEndpoints(id, request.signal)) }
   })
 }
 
@@ -116,12 +97,11 @@ export function endpointDetailsLoader({ params, request }: LoaderFunctionArgs) {
   const { tab, query, invalid, filters } = endpointView(new URL(request.url).searchParams, endpointId)
   return guarded(request, async () => {
     if (!validId(endpointId)) throw new ApiError(404, 'Endpoint unavailable')
-    const [endpoint, deliveries, deadLetters] = await Promise.all([
+    const [endpoint, deliveries] = await Promise.all([
       getEndpoint(id, endpointId, signal),
       filters ? optional(listDeliveries(id, signal, filters)) : null,
-      optional(listDeliveries(id, signal, { status: 'DeadLetter', pageSize: '1' })),
     ])
-    return { endpoint, tab, query, invalid, deliveries, deadLetters: deadLetters?.totalCount }
+    return { endpoint, tab, query, invalid, deliveries }
   })
 }
 
@@ -147,15 +127,13 @@ export function deliveriesLoader({ params, request }: LoaderFunctionArgs) {
       }))
       return response?.totalCount
     }
-    const [deliveries, endpoints, groups, total, projectDeadLetters] = await Promise.all([
+    const [deliveries, endpoints, groups, total] = await Promise.all([
       results,
       optional(listEndpoints(id, signal)),
       Promise.all(statuses.map(async status => ({ status, count: await count(status) }))),
       count('', true),
-      scoped ? count('DeadLetter', true) : undefined,
     ])
-    const deadLetters = scoped ? projectDeadLetters : groups.find(g => g.status === 'DeadLetter')?.count
-    return { query, invalid, deliveries, endpoints, groups, total, deadLetters }
+    return { query, invalid, deliveries, endpoints, groups, total }
   })
 }
 
@@ -169,12 +147,11 @@ export function deliveryDetailsLoader({ params, request }: LoaderFunctionArgs) {
     // Attempts are returned oldest first. Open the page containing the latest result.
     const page = search.has('page') ? readPaging(search).page :
       Math.max(1, Math.ceil(detail.delivery.attemptCount / defaultPageSize))
-    const [attempts, endpoint, deadLetters] = await Promise.all([
+    const [attempts, endpoint] = await Promise.all([
       optional(authorized<Page<Attempt>>(path + '/attempts?page=' + page + '&pageSize=' + defaultPageSize, { signal })),
       optional(getEndpoint(id, detail.delivery.endpointId, signal)),
-      optional(listDeliveries(id, signal, { status: 'DeadLetter', pageSize: '1' })),
     ])
-    return { detail, attempts, endpoint, deadLetters: deadLetters?.totalCount }
+    return { detail, attempts, endpoint }
   })
 }
 

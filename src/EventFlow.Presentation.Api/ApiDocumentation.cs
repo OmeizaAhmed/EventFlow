@@ -114,12 +114,14 @@ internal static class ApiDocumentation
         {
             "Auth_Edit" => "Supply one or both names only. Maximum 50 characters before trimming. Null, unknown and protected fields are rejected. Returns the current profile without tokens.",
             "Auth_Register" => "Names 1–50 characters, email up to 100. Password requires 8 or more characters with uppercase, lowercase, digit and nonalphanumeric.",
-            "Projects_GetProjectById" => "Request includeDeadLetterCount=true for the project-wide sidebar badge.",
+            "Projects_GetProjectById" => "Request includeDeadLetterCount=true for all dead letters, including those already read.",
             "Projects_Overview" => "Current totals and up to five newest events, deliveries and combined Failed/DeadLetter rows each. Only managers receive setup.",
             "Events_CreateEvent" => "Idempotency-Key is required. Trim and lowercase event type (1–100). JSON-equivalent retries reuse the receipt. Different input returns 409 idempotency_conflict. Inactive-project rejection is configurable.",
             "Events_List" => "Exact stored event type and ID. Filter on event creation time.",
             "Deliveries_List" => "Exact IDs and stored type. includeSummary adds project totals and all six status counts after every filter except status. Creation dates refer to the delivery.",
             "Deliveries_Get" => "Returns stored payload, attempt count and current endpoint information. Render payload as untrusted text.",
+            "Deliveries_UnreadDeadLetters" => "Shared project count of dead letters with no first reader.",
+            "Deliveries_MarkDeadLetterRead" => "Records the first reader and UTC time for the project. Repeating the request preserves both. Returns the remaining unread count. Other delivery statuses return 409.",
             "Deliveries_Replay" => "Delivered, Failed or DeadLetter only. Project and destination must be active for new work. Optional Idempotency-Key reuses the original queued receipt for 24 hours per caller, project and source.",
             "Endpoints_GetEndpoint" => "hasDeliveryHistory is advisory. Deletion rechecks the constraint.",
             "Endpoints_DeleteEndpoint" => "409 endpoint_has_deliveries preserves history. Deactivate instead.",
@@ -178,7 +180,7 @@ internal static class ApiDocumentation
         if (context.Description.HttpMethod != "GET" && controller != "Directories" && action is not ("Logout" or "Refresh"))
         {
             if (action is not ("Edit" or "Login")) statuses.Add(409);
-            if (context.Description.HttpMethod != "DELETE" && action != "Replay") statuses.Add(422);
+            if (context.Description.HttpMethod != "DELETE" && action is not ("Replay" or "MarkDeadLetterRead")) statuses.Add(422);
         }
         foreach (var status in statuses)
             op.Responses![status.ToString()] = new OpenApiResponse
@@ -206,7 +208,7 @@ internal static class ApiDocumentation
         ("Auth", "Refresh" or "Logout") => "Browser refresh cookie.",
         ("Auth", _) => "Public.",
         ("Events", "CreateEvent") => "Live project API key only.",
-        ("Projects", "UpdateProject") or ("Deliveries", "Replay") => "Owner, Admin or Developer.",
+        ("Projects", "UpdateProject") or ("Deliveries", "Replay" or "MarkDeadLetterRead") => "Owner, Admin or Developer.",
         ("ProjectMembers", "TransferOwnership") => "Owner only. Target must be an active Admin.",
         ("ProjectInvitations", "Get") => "Invitee or active project manager.",
         ("ProjectInvitations", "Accept") => "Invited account only.",

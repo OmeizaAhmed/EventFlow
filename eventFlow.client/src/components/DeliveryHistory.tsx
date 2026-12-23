@@ -2,6 +2,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { ArrowUpRight, Clock3, Webhook } from 'lucide-react'
 import { destination, projectBase } from '../api/overview'
 import type { Delivery, Endpoint } from '../api/overview'
+import { isUnreadDeadLetter } from '../delivery-details'
 import { CopyId, Received } from './Activity'
 import { DataTable } from './DataTable'
 import { EmptyState, StatusBadge } from './Feedback'
@@ -21,7 +22,12 @@ export function DeliveryHistory({ projectId, rows, endpoints, fixedEndpoint }: P
       empty={<EmptyState title="No deliveries recorded" />}
       columns={[
         { key: 'event', heading: 'Event / Delivery ID', cell: row => <>
-          <Link className="delivery-event" to={base + '/events/' + row.eventId}><code>{row.eventType}</code></Link>
+          <Link className="delivery-event" to={base + '/events/' + row.eventId}>
+            {isUnreadDeadLetter(row) && <span className="unread-dead-letter" title="Unread dead letter">
+              <span className="sr-only">Unread dead letter. </span>
+            </span>}
+            <code>{row.eventType}</code>
+          </Link>
           <CopyId value={row.deliveryId} />
         </> },
         { key: 'destination', heading: 'Destination', cell: row =>

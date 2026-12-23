@@ -82,6 +82,16 @@
 .delivery-table tbody tr:hover { background: var(--hover); }
 .delivery-event { color: var(--text); display: block; width: fit-content; }
 .delivery-event code { font-size: 1em; font-weight: 600; }
+.unread-dead-letter {
+  display: inline-block;
+  width: .5em;
+  height: .5em;
+  margin-right: .5em;
+  vertical-align: middle;
+  border-radius: 50%;
+  background: var(--link);
+}
+.unread-dead-letter + code { font-weight: 700; }
 .delivery-table .copy-id { color: var(--muted); height: 1.6em; }
 .delivery-table .copy-id code { font-size: .95em; }
 .delivery-table .badge { padding: .14em .7em; gap: .5em; font-size: .91em; border-radius: 2em; white-space: normal; }

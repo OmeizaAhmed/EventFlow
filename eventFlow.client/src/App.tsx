@@ -17,7 +17,7 @@ import Members from './pages/Members'
 import ApiKeys from './pages/ApiKeys'
 import Endpoints from './pages/Endpoints'
 import EndpointDetails from './pages/EndpointDetails'
-import { membersLoader, projectActivityLoader, overviewLoader, eventsLoader, eventDetailsLoader, deliveriesLoader, deliveryDetailsLoader, endpointsLoader, endpointDetailsLoader, replayAction } from './overview-loaders'
+import { membersLoader, overviewLoader, eventsLoader, eventDetailsLoader, deliveriesLoader, deliveryDetailsLoader, endpointsLoader, endpointDetailsLoader, replayAction } from './overview-loaders'
 import { hasSessionHint } from './api/client'
 import { accessAction, createProjectAction, invitationAction, invitationLoader, logoutAction, workspaceLoader } from './routes'
 
@@ -51,11 +51,10 @@ const router = createBrowserRouter([{ errorElement: <RouteError />, hydrateFallb
       { id: 'endpoints', path: 'endpoints', element: <Endpoints />, loader: endpointsLoader,
         shouldRevalidate: revalidateWorkspace },
       { id: 'endpoint-details', path: 'endpoints/:endpointId', element: <EndpointDetails />, loader: endpointDetailsLoader },
-      { id: 'api-keys', path: 'api-keys', element: <ApiKeys />, loader: projectActivityLoader,
-        shouldRevalidate: revalidateWorkspace },
+      { id: 'api-keys', path: 'api-keys', element: <ApiKeys /> },
       { id: 'members', path: 'members', element: <Members />, loader: membersLoader,
         shouldRevalidate: revalidateWorkspace },
-      { id: 'settings', path: 'settings', element: <ProjectSettings />, loader: projectActivityLoader },
+      { id: 'settings', path: 'settings', element: <ProjectSettings /> },
     ],
   },
 ] }])

@@ -1,8 +1,10 @@
 export class ApiError extends Error {
   readonly status: number
-  constructor(status: number, message: string) {
+  readonly errors?: Record<string, string[]>
+  constructor(status: number, message: string, errors?: Record<string, string[]>) {
     super(message)
     this.status = status
+    this.errors = errors
   }
 }
 
@@ -15,8 +17,8 @@ export async function request(path: string, init?: RequestInit) {
   }
   if (!response.ok) {
     const body = await response.json().catch(() => null)
-    const detail = body?.error ?? body?.title
-    throw new ApiError(response.status, typeof detail === 'string' ? detail : 'The request could not be completed.')
+    const detail = body?.error ?? body?.detail ?? body?.title
+    throw new ApiError(response.status, typeof detail === 'string' ? detail : 'The request could not be completed.', body?.errors)
   }
   return response
 }

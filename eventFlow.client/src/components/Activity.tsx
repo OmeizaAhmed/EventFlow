@@ -10,7 +10,9 @@ import { EmptyState, Skeleton, StatusBadge } from './Feedback'
 import { useToast } from './toast-context'
 import { message } from '../routes'
 
-export function CopyButton({ value, label, success }: { value: string; label: string; success: string }) {
+export function CopyButton({ value, label, success, onError }: {
+  value: string; label: string; success: string; onError?: (message: string) => void
+}) {
   const notify = useToast()
   const [copied, setCopied] = useState<string | null>(null)
   useEffect(() => {
@@ -21,10 +23,12 @@ export function CopyButton({ value, label, success }: { value: string; label: st
   async function copy() {
     try {
       await navigator.clipboard.writeText(value)
+      onError?.('')
       setCopied(value)
     } catch {
       setCopied(null)
-      notify('Copy unavailable')
+      if (onError) onError('Copy unavailable. Select the text and copy it manually.')
+      else notify('Copy unavailable')
     }
   }
   return <button type="button" className="icon-button" aria-label={label} onClick={copy}>

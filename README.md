@@ -58,9 +58,14 @@ dotnet run --project src/EventFlow.Presentation.Api --launch-profile https
 ```
 
 The update applies all pending migrations, including `NotificationOutbox`,
-`AddProjectInvitations`, `AddRefreshTokenSessions`, and `DashboardQueriesAndReplayReceipts`. The API initializes the
+`AddProjectInvitations`, `AddRefreshTokenSessions`, `DashboardQueriesAndReplayReceipts` and `SharedDeadLetterRead`. The API initializes the
 `hangfire` schema during startup when a Hangfire server is enabled. The database role needs permission
 to apply the EF migrations and create or upgrade the Hangfire schema.
+
+The Dead letters sidebar badge counts unread deliveries across the project. Existing dead letters start
+unread. When an Owner, Admin or Developer opens a dead-lettered delivery, the API records the first
+reader and UTC time. ReadOnly members can inspect without marking it read. Reading preserves the delivery
+status, attempt history and dashboard totals.
 
 The API listens on `https://localhost:7056`. Open the
 [Scalar API reference](https://localhost:7056/scalar/) to explore the routes.

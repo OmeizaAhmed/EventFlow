@@ -36,5 +36,6 @@ internal static class ReadQueries
     public static IQueryable<DeliverySummary> Summaries(this IQueryable<Delivery> deliveries) =>
         deliveries.Select(d => new DeliverySummary(d.DeliveryId, d.EventId, d.EndpointId, d.ReplayOfDeliveryId,
             d.Event.EventType, d.Status.ToString(), d.CreatedAt, d.NextRetryAt, d.Attempts.Count,
-            Destination.From(d.EndpointId, d.Endpoint.Description, d.Endpoint.Url, d.Endpoint.IsActive)));
+            Destination.From(d.EndpointId, d.Endpoint.Description, d.Endpoint.Url, d.Endpoint.IsActive),
+            d.DeadLetterReadAt, d.DeadLetterReadBy));
 }

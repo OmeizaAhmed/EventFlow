@@ -1,9 +1,21 @@
 import type { Project } from './api/client'
 import type { Delivery, Endpoint } from './api/overview'
 
+function canManageEvents(role: Project['role']) {
+  return role === 'Owner' || role === 'Admin' || role === 'Developer'
+}
+
+export function isUnreadDeadLetter(delivery: Pick<Delivery, 'status' | 'deadLetterReadAt'>) {
+  return delivery.status === 'DeadLetter' && delivery.deadLetterReadAt === null
+}
+
+export function shouldMarkRead(role: Project['role'], delivery: Pick<Delivery, 'status' | 'deadLetterReadAt'>) {
+  return canManageEvents(role) && isUnreadDeadLetter(delivery)
+}
+
 export function replayAccess(project: Pick<Project, 'role' | 'isActive'>, status: Delivery['status'],
   endpoint: Pick<Endpoint, 'isActive'> | null) {
-  if (!['Owner', 'Admin', 'Developer'].includes(project.role ?? '') ||
+  if (!canManageEvents(project.role) ||
       !['Failed', 'DeadLetter', 'Delivered'].includes(status)) return { visible: false }
   if (!project.isActive) return { visible: true, reason: 'Activate the project before replaying this delivery.' }
   if (!endpoint) return { visible: true, reason: 'Replay is unavailable until the endpoint status can be verified.' }

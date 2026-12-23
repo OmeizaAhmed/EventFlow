@@ -1,34 +1,44 @@
 import { useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
-import { ChevronRight, Menu, UserPlus } from 'lucide-react'
+import { Link, useLocation, useRevalidator } from 'react-router-dom'
+import { ChevronRight, Menu, PanelLeftClose, PanelLeftOpen, UserPlus } from 'lucide-react'
 import type { Project, User } from '../api/client'
 import { endpointName, projectBase } from '../api/overview'
 import type { Endpoint } from '../api/overview'
 import { ThemeSwitcher } from './ThemeSwitcher'
-import { Drawer } from './Overlay'
-import { SignOut } from './SignOut'
-import { Button } from './Controls'
+import { ProfileDrawer } from './ProfileDrawer'
+import { initials } from '../profile'
 
-export function AccountControls({ user }: { user: User }) {
+export function AccountControls({ user, project }: { user: User; project?: Project }) {
   const [open, setOpen] = useState(false)
-  const close = () => setOpen(false)
+  const refresh = useRevalidator()
+  // Use the PATCH response until the workspace loader returns fresh account and roster data.
+  const [saved, setSaved] = useState<{ previous: User; updated: User }>()
+  const account = saved?.previous === user ? saved.updated : user
+  function update(updated: User) {
+    setSaved({ previous: user, updated })
+    void refresh.revalidate()
+  }
   return <>
     <ThemeSwitcher />
     <button className="avatar" onClick={() => setOpen(true)} aria-label="Open profile" aria-haspopup="dialog">
-      {user.firstName.slice(0, 1)}{user.lastName.slice(0, 1)}
+      {initials(account)}
     </button>
-    {open && <Drawer title="Profile" onClose={close}>
-      <h2>{user.firstName} {user.lastName}</h2><p>{user.email}</p>
-      {user.roles.length > 0 && <p>{user.roles.join(', ')}</p>}
-      <SignOut /><Button onClick={close}>Done</Button>
-    </Drawer>}
+    {open && <ProfileDrawer user={account} project={project} onClose={() => setOpen(false)} onSave={update} />}
   </>
 }
 
-type Props = { project: Project; endpoint?: Endpoint; title: string; user: User; openMenu: () => void; invite?: () => void }
-export function DashboardHeader({ project, endpoint, title, user, openMenu, invite }: Props) {
+type Props = {
+  project: Project; endpoint?: Endpoint; title: string; user: User; invite?: () => void
+  openMenu: () => void; collapsed: boolean; toggleSidebar: () => void
+}
+export function DashboardHeader({ project, endpoint, title, user, openMenu, collapsed, toggleSidebar, invite }: Props) {
   const { state } = useLocation()
+  const toggleLabel = collapsed ? 'Expand sidebar' : 'Collapse sidebar'
   return <header className="dashboard-header">
+    <button className="icon-button sidebar-toggle" type="button" aria-label={toggleLabel} title={toggleLabel}
+      aria-controls="workspace-sidebar" aria-expanded={!collapsed} onClick={toggleSidebar}>
+      {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
+    </button>
     <button className="icon-button mobile-menu" aria-label="Open navigation" onClick={openMenu}><Menu /></button>
     <nav aria-label="Breadcrumb">
       {title === 'Project overview' ? <>
@@ -57,6 +67,6 @@ export function DashboardHeader({ project, endpoint, title, user, openMenu, invi
     {invite && <button className="invite-member" onClick={invite} aria-label="Invite member" aria-haspopup="dialog">
       <UserPlus /><span>Invite member</span>
     </button>}
-    <AccountControls user={user} />
+    <AccountControls user={user} project={project} />
   </header>
 }

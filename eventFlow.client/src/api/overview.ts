@@ -14,6 +14,8 @@ export type Delivery = {
   replayOfDeliveryId: string | null
   nextRetryAt: string | null
   attemptCount: number
+  deadLetterReadAt: string | null
+  deadLetterReadBy: string | null
 }
 export type Endpoint = { endpointId: string; url: string; description: string; isActive: boolean; createdAt: string }
 export type DeliveryDetail = { delivery: Delivery; endpointUrl: string; payload: string }
@@ -31,6 +33,12 @@ export const projectBase = (id: string) => '/projects/' + encodeURIComponent(id)
 
 export const deliveryPath = (projectId: string, deliveryId: string) =>
   projectBase(projectId) + '/deliveries/' + encodeURIComponent(deliveryId)
+
+export const getUnreadDeadLetters = (projectId: string, signal: AbortSignal) =>
+  authorized<{ unreadCount: number }>(projectBase(projectId) + '/dead-letters/unread-count', { signal })
+
+export const markDeadLetterRead = (projectId: string, deliveryId: string, signal: AbortSignal) =>
+  authorized<{ unreadCount: number }>(deliveryPath(projectId, deliveryId) + '/read', { method: 'PUT', signal })
 
 export const replayDelivery = (projectId: string, deliveryId: string, signal: AbortSignal) =>
   authorized<Delivery>(deliveryPath(projectId, deliveryId) + '/replay', { method: 'POST', signal })

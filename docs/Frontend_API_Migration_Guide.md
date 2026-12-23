@@ -71,7 +71,9 @@ Place the current project first. When opening Profile fetch `GET /api/v2/project
 
 ### 04 · Projects, switcher and workspace
 
-Replace the full `GET /api/projects` lookup in `workspaceLoader` with `GET P?includeDeadLetterCount=true`. Skip the badge flag on overview and summary-enabled deliveries. Use project role from this response for route guards. Clear prior counts, selections and privileged state on switch. Direct links work independently of the switcher page. Load the switcher only on open.
+Replace the full `GET /api/projects` lookup in `workspaceLoader` with `GET P`. Use project role from this response for route guards. Clear prior counts, selections and privileged state on switch. Direct links work independently of the switcher page. Load the switcher only on open.
+
+The sidebar uses `GET P/dead-letters/unread-count` and hides both the badge and collapsed dot when `unreadCount` is zero. Refresh on navigation, tab focus and every 30 seconds while visible. The optional `includeDeadLetterCount=true` project field counts all dead letters.
 
 Replace `project-directory.ts` array operations with `GET /api/v2/projects?q=flow&role=Owner&status=Active&page=1&pageSize=1`. Search project name or ID, maximum 200. The counts ignore only status.
 
@@ -107,7 +109,9 @@ Use `GET P/deliveries?includeSummary=true&endpointId={endpointId}&status=DeadLet
 {"asOf":"2026-12-23T12:00:00Z","projectTotal":1250,"projectDeadLetterCount":18,"scopeTotal":42,"byStatus":{"Queued":1,"Processing":1,"Delivered":33,"Failed":2,"RetryScheduled":2,"DeadLetter":3}}
 ```
 
-Use 1,250 for the project heading, 18 for the sidebar, 42 for All and 3 for this pager’s `totalCount`. Skip summaries on previews. Keep `GET P/deliveries/{deliveryId}` and `/attempts?page=1&pageSize=25`. Remove the separate endpoint request. The URL and destination are current. Show replay only to Owner, Admin or Developer for Delivered, Failed or DeadLetter when both resources are active. Confirm downstream effects. Send `POST P/deliveries/{deliveryId}/replay` with one fresh `Idempotency-Key` per confirmed action. Reuse on uncertain outcomes for up to 24 hours. Both idempotency headers accept 1–200 nonblank characters. A 202 returns the original queued summary and Location. Fetch detail to see progress. Without a replay key each successful POST creates work.
+Use 1,250 for the project heading, 18 for the total dead letters across the project, 42 for All and 3 for this pager’s `totalCount`. Skip summaries on previews. Keep `GET P/deliveries/{deliveryId}` and `/attempts?page=1&pageSize=25`. Remove the separate endpoint request. The URL and destination are current. Show replay only to Owner, Admin or Developer for Delivered, Failed or DeadLetter when both resources are active. Confirm downstream effects. Send `POST P/deliveries/{deliveryId}/replay` with one fresh `Idempotency-Key` per confirmed action. Reuse on uncertain outcomes for up to 24 hours. Both idempotency headers accept 1–200 nonblank characters. A 202 returns the original queued summary and Location. Fetch detail to see progress. Without a replay key each successful POST creates work.
+
+Delivery summaries include nullable `deadLetterReadAt` and `deadLetterReadBy`. When a visible detail view opens a DeadLetter with no timestamp, Owner, Admin and Developer clients send a bodyless `PUT P/deliveries/{deliveryId}/read`. The server records the first authenticated reader’s user ID and UTC timestamp. Repeating the request preserves both fields. Use the returned `unreadCount` for the sidebar. ReadOnly members can inspect delivery details without changing the shared count. Listing, filtering and replaying deliveries leave the source read status unchanged.
 
 ### 10–11 · Endpoints and subscriptions
 

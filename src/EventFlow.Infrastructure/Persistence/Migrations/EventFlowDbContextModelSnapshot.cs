@@ -17,7 +17,7 @@ namespace EventFlow.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.11")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -67,6 +67,12 @@ namespace EventFlow.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("DeadLetterReadAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DeadLetterReadBy")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("EndpointId")
                         .HasColumnType("uuid");
 
@@ -95,6 +101,9 @@ namespace EventFlow.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("EventId");
 
+                    b.HasIndex("EventId", "EndpointId")
+                        .HasFilter("\"Status\" = 5 AND \"DeadLetterReadAt\" IS NULL");
+
                     b.HasIndex("Status", "LeaseExpiresAt");
 
                     b.HasIndex("EndpointId", "CreatedAt", "DeliveryId")
@@ -102,7 +111,10 @@ namespace EventFlow.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Status", "NextRetryAt", "CreatedAt");
 
-                    b.ToTable("Deliveries", (string)null);
+                    b.ToTable("Deliveries", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Deliveries_DeadLetterRead", "(\"DeadLetterReadAt\" IS NULL AND \"DeadLetterReadBy\" IS NULL) OR (\"Status\" = 5 AND \"DeadLetterReadAt\" IS NOT NULL AND \"DeadLetterReadBy\" IS NOT NULL)");
+                        });
                 });
 
             modelBuilder.Entity("EventFlow.Domain.Entities.DeliveryAttempt", b =>

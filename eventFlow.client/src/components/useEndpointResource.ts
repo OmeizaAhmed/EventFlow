@@ -1,25 +1,13 @@
-import { useCallback, useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { ApiError } from '../api/client'
+import { useEffect, useState } from 'react'
 import type { Endpoint } from '../api/overview'
-import { message } from '../routes'
-
-export function useEndpointError() {
-  const navigate = useNavigate()
-  return useCallback((problem: unknown) => {
-    if (problem instanceof ApiError && problem.status === 401) {
-      void navigate('/login?returnTo=' + encodeURIComponent(location.pathname + location.search))
-    }
-    return message(problem)
-  }, [navigate])
-}
+import { useApiError } from './useApiError'
 
 type Read<T> = (projectId: string, endpointId: string, signal: AbortSignal) => Promise<T>
 
 export function useEndpointResource<T>(projectId: string, endpoint: Endpoint, read: Read<T>) {
   const [version, setVersion] = useState(0)
   const [result, setResult] = useState<{ endpoint: Endpoint; version: number; data?: T; error?: string }>()
-  const describeError = useEndpointError()
+  const describeError = useApiError()
   useEffect(() => {
     const controller = new AbortController()
     read(projectId, endpoint.endpointId, controller.signal).then(data => {

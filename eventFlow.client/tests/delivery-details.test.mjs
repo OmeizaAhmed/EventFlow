@@ -1,9 +1,19 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { attemptTime, replayAccess, timestamp } from '../src/delivery-details.ts'
+import { attemptTime, isUnreadDeadLetter, replayAccess, shouldMarkRead, timestamp } from '../src/delivery-details.ts'
 
 const active = { isActive: true }
 const developer = { ...active, role: 'Developer' }
+
+test('shared read only applies to unread dead letters opened by event managers', () => {
+  const unread = { status: 'DeadLetter', deadLetterReadAt: null }
+  assert.equal(isUnreadDeadLetter(unread), true)
+  for (const role of ['Owner', 'Admin', 'Developer', 'ReadOnly', null, 'Unknown']) {
+    assert.equal(shouldMarkRead(role, unread), ['Owner', 'Admin', 'Developer'].includes(role))
+    assert.equal(shouldMarkRead(role, { ...unread, deadLetterReadAt: '2026-12-23T11:00:00Z' }), false)
+    assert.equal(shouldMarkRead(role, { status: 'Failed', deadLetterReadAt: null }), false)
+  }
+})
 
 test('only owners, admins and developers can replay eligible deliveries', () => {
   for (const role of ['Owner', 'Admin', 'Developer', 'ReadOnly', null]) {

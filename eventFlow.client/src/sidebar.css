@@ -1,0 +1,109 @@
+.shell > aside, .navigation-drawer { scrollbar-width: none; }
+.shell > aside::-webkit-scrollbar, .navigation-drawer::-webkit-scrollbar { display: none; }
+
+/* The workspace follows the sidebar edge while the icon column stays in view. */
+@media (min-width: 1200px) {
+  .shell {
+    --rail-width: 76px;
+    --rail-padding: 13px;
+    /* A fixed center keeps icons aligned while the parent track is resizing. */
+    --rail-center: calc((var(--rail-width) - 1px) / 2 - var(--rail-padding));
+    --sidebar-motion: var(--motion) cubic-bezier(.4, 0, .2, 1);
+    transition: grid-template-columns var(--sidebar-motion);
+  }
+  .shell[data-collapsed=true] { grid-template-columns: var(--rail-width) minmax(0, 1fr); }
+  .shell > aside {
+    z-index: 3;
+    overflow-x: hidden;
+  }
+  .sidebar-toggle { margin-left: -16px; }
+  aside .sidebar-content { transition: padding-inline var(--sidebar-motion); }
+  aside .sidebar-content [data-hint] {
+    white-space: nowrap;
+    overflow: clip;
+    transition: padding-inline-start var(--sidebar-motion), background-color var(--motion);
+  }
+  aside .switch-project span { overflow: hidden; text-overflow: ellipsis; }
+  aside .sidebar-content :is(span, .switch-project > svg:last-child, .documentation > svg:last-child) {
+    transition: opacity calc(var(--motion) / 2) ease-out calc(var(--motion) / 2), translate var(--sidebar-motion);
+  }
+  aside .sidebar-content nav h2 {
+    position: relative;
+    height: 3.85em;
+    white-space: nowrap;
+    overflow: hidden;
+    transition: height var(--sidebar-motion), padding var(--sidebar-motion);
+  }
+  aside .sidebar-content nav h2::before {
+    content: "";
+    position: absolute;
+    inset: 50% 6px auto;
+    height: 1px;
+    background: var(--border);
+    opacity: 0;
+    transition: opacity var(--motion);
+  }
+  .shell[data-collapsed=true] > aside {
+    .sidebar-content { padding-inline: var(--rail-padding); }
+    .wordmark { padding-inline-start: calc(var(--rail-center) - .675em); }
+    .switch-project { padding-inline-start: calc(var(--rail-center) - 1em - 1px); }
+    nav a, .documentation { padding-inline-start: calc(var(--rail-center) - .66em); }
+    .sidebar-content :is(span, .switch-project > svg:last-child, .documentation > svg:last-child) {
+      opacity: 0;
+      translate: -8px 0;
+      transition-delay: 0ms;
+    }
+    nav h2 { height: 25px; padding-block: 0; }
+    nav h2::before { opacity: 1; }
+    nav a:has(.nav-count) { position: relative; }
+    nav a:has(.nav-count)::before {
+      content: "";
+      position: absolute;
+      top: 6px;
+      right: 7px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--DeadLetter-text);
+    }
+    /* Fixed positioning lets labels extend past the scrolling sidebar. */
+    [data-hint]:is(:hover, :focus-visible)::after {
+      content: attr(data-hint) / "";
+      position: fixed;
+      left: calc(var(--rail-width) + 8px);
+      max-width: 20rem;
+      padding: 6px 10px;
+      color: var(--text);
+      background: var(--raised);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-control);
+      box-shadow: 0 4px 12px color-mix(in srgb, var(--navy) 15%, transparent);
+      font: 500 .875rem/1.4 var(--font-ui);
+      letter-spacing: normal;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      pointer-events: none;
+    }
+  }
+}
+
+@media (max-width: 1199px) {
+  .dashboard-header .sidebar-toggle { display: none; }
+}
+
+.drawer.navigation-drawer {
+  margin: 0 auto 0 0;
+  transform: translateX(0);
+  transition: transform var(--motion) ease-out;
+}
+.navigation-drawer::backdrop { transition: opacity var(--motion); }
+.navigation-drawer[data-closing] {
+  transform: translateX(-100%);
+  transition-timing-function: ease-in;
+  pointer-events: none;
+}
+.navigation-drawer[data-closing]::backdrop { opacity: 0; }
+@starting-style {
+  .drawer.navigation-drawer { transform: translateX(-100%); }
+  .navigation-drawer::backdrop { opacity: 0; }
+}

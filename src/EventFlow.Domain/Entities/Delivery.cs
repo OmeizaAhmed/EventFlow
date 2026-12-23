@@ -13,6 +13,8 @@ public class Delivery
     public DeliveryStatus Status { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime? NextRetryAt { get; private set; }
+    public DateTime? DeadLetterReadAt { get; private set; }
+    public Guid? DeadLetterReadBy { get; private set; }
     public Guid? LeaseToken { get; private set; }
     public DateTime? LeaseExpiresAt { get; private set; }
 

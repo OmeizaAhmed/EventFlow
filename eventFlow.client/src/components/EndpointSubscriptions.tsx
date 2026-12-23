@@ -8,7 +8,8 @@ import type { Endpoint, Subscription } from '../api/overview'
 import { Button, Field } from './Controls'
 import { CopyButton } from './Activity'
 import { Modal } from './Overlay'
-import { useEndpointError, useEndpointResource } from './useEndpointResource'
+import { useApiError } from './useApiError'
+import { useEndpointResource } from './useEndpointResource'
 
 type Props = { projectId: string; endpoint: Endpoint }
 type Selection = { action: 'edit' | 'remove'; item: Subscription }
@@ -45,7 +46,7 @@ function ManageSubscriptions({ projectId, endpoint, close, resource, editor }: P
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
-  const describeError = useEndpointError()
+  const describeError = useApiError()
   const { endpointId, isActive } = endpoint
   const removing = selection?.action === 'remove'
   function select(next: Selection | null) {

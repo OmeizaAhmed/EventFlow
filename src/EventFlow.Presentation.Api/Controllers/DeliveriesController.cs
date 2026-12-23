@@ -17,6 +17,16 @@ public sealed class DeliveriesController(DeliveryInspectionService service, ICur
     public async Task<ActionResult<DeliveryPage<DeliverySummary>>> List(Guid projectId, [FromQuery] DeliveryQuery query, CancellationToken ct)
         => Ok(await service.ListAsync(projectId, user.UserId, query, ct));
 
+    [StrictQuery]
+    [HttpGet("~/api/projects/{projectId}/dead-letters/unread-count")]
+    public Task<DeadLetterUnreadCount> UnreadDeadLetters(Guid projectId, CancellationToken ct) =>
+        service.UnreadDeadLettersAsync(projectId, user.UserId, ct);
+
+    [StrictQuery]
+    [HttpPut("{deliveryId}/read")]
+    public Task<DeadLetterUnreadCount> MarkDeadLetterRead(Guid projectId, Guid deliveryId, CancellationToken ct) =>
+        service.MarkDeadLetterReadAsync(projectId, deliveryId, user.UserId, ct);
+
     [HttpGet("{deliveryId}")]
     public async Task<ActionResult<DeliveryDetail>> Get(Guid projectId, Guid deliveryId, CancellationToken ct)
         => Ok(await service.GetAsync(projectId, deliveryId, user.UserId, ct));
