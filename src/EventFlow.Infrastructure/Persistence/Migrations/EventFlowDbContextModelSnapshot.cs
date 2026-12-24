@@ -300,6 +300,9 @@ namespace EventFlow.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("DeclinedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime>("ExpiresAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -320,9 +323,10 @@ namespace EventFlow.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("InviteeUserId");
-
                     b.HasIndex("InviterUserId");
+
+                    b.HasIndex("InviteeUserId", "ExpiresAt")
+                        .HasFilter("\"AcceptedAt\" IS NULL AND \"RevokedAt\" IS NULL AND \"DeclinedAt\" IS NULL");
 
                     b.HasIndex("ProjectId", "InviteeUserId", "ExpiresAt");
 

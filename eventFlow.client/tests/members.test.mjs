@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
-  assignableRoles, expiryHint, isPending, memberActions, memberDirectory, memberName,
+  assignableRoles, expiryHint, invitationExpiry, isPending, memberActions, memberDirectory, memberName,
 } from '../src/member-directory.ts'
 
 const dev = {
@@ -15,6 +15,16 @@ const invitation = {
   invitationId: 'dc20', inviteeUserId: '847b', status: 'Pending', role: 'Admin', expiresAt: '2026-12-28T14:00:00Z',
 }
 const earlier = { ...invitation, role: 'Developer', invitationId: '405f', expiresAt: '2026-12-23T11:00:00Z' }
+
+test('incoming invitations use calendar days and stop being actionable at expiry', () => {
+  const now = new Date(2026, 11, 24, 23, 30).getTime()
+  const expires = (day, hour) => new Date(2026, 11, day, hour).toISOString()
+  assert.equal(invitationExpiry(new Date(now).toISOString(), now), 'Expired')
+  assert.equal(invitationExpiry(new Date(now + 1).toISOString(), now), 'Expires today')
+  assert.equal(invitationExpiry(expires(25, 1), now), 'Expires tomorrow')
+  assert.equal(invitationExpiry(expires(29, 1), now), 'Expires in 5 days')
+  assert.equal(isPending({ ...invitation, status: 'Declined' }, now), false)
+})
 const search = (query, filters = '', pending = false) =>
   memberDirectory(roster, [invitation, earlier], pending, query, new URLSearchParams(filters))
 

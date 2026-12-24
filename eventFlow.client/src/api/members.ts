@@ -21,6 +21,18 @@ export type ProjectInvitation = Invitation & {
   createdAt: string
 }
 
+export type IncomingInvitation = Omit<Invitation, 'status' | 'canAccept'> & {
+  invitationId: string
+  inviterName: string
+  createdAt: string
+}
+
+export const incomingInvitations = (signal: AbortSignal) =>
+  authorized<{ pendingCount: number; invitations: IncomingInvitation[] }>('/project-invitations/incoming', { signal })
+
+export const declineInvitation = (id: string, signal: AbortSignal) =>
+  authorizedNoContent('/project-invitations/' + encodeURIComponent(id) + '/decline', { method: 'POST', signal })
+
 export const listMembers = (id: string, signal: AbortSignal) =>
   authorized<{ projectId: string; members: Member[] }>(projectBase(id) + '/members', { signal })
 

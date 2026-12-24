@@ -104,8 +104,7 @@ public sealed class DashboardRepository(EventFlowDbContext db, TimeProvider cloc
 
     public async Task<InvitationPage> InvitationsAsync(Guid id, RoleQuery query, DateTime now, CancellationToken ct)
     {
-        var pending = db.Set<ProjectInvitation>().Where(i => i.ProjectId == id && i.AcceptedAt == null &&
-            i.RevokedAt == null && i.ExpiresAt > now);
+        var pending = db.PendingInvitations(now).Where(i => i.ProjectId == id);
         var rows = pending;
         if (query.Search(36, "expiresAt") is { } q)
             rows = rows.Where(i => i.Id.ToString().ToLower().Contains(q) || i.InviteeUserId.ToString().ToLower().Contains(q));

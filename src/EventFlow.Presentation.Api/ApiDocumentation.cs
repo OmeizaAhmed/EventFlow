@@ -211,7 +211,7 @@ internal static class ApiDocumentation
         ("Projects", "UpdateProject") or ("Deliveries", "Replay" or "MarkDeadLetterRead") => "Owner, Admin or Developer.",
         ("ProjectMembers", "TransferOwnership") => "Owner only. Target must be an active Admin.",
         ("ProjectInvitations", "Get") => "Invitee or active project manager.",
-        ("ProjectInvitations", "Accept") => "Invited account only.",
+        ("ProjectInvitations", "Incoming" or "Accept" or "Decline") => "Invited account only.",
         ("ProjectMembers", "List" or "Get") or ("Endpoints", "GetEndpoint" or "GetEndpoints")
             or ("Projects", "GetProjectById" or "Overview") or ("Directories", "Endpoints" or "Members")
             or ("Deliveries" or "Events", _) => "Active project member.",

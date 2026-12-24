@@ -58,7 +58,8 @@ dotnet run --project src/EventFlow.Presentation.Api --launch-profile https
 ```
 
 The update applies all pending migrations, including `NotificationOutbox`,
-`AddProjectInvitations`, `AddRefreshTokenSessions`, `DashboardQueriesAndReplayReceipts` and `SharedDeadLetterRead`. The API initializes the
+`AddProjectInvitations`, `AddRefreshTokenSessions`, `DashboardQueriesAndReplayReceipts`,
+`SharedDeadLetterRead` and `IncomingProjectInvitations`. The API initializes the
 `hangfire` schema during startup when a Hangfire server is enabled. The database role needs permission
 to apply the EF migrations and create or upgrade the Hangfire schema.
 
@@ -253,10 +254,21 @@ Acceptance checks the inviter's current permissions and commits the membership
 and invitation status together. Repeating acceptance returns the existing
 membership. Existing memberships keep their current access.
 
+The notification bell on Projects and in each workspace shows pending invitations
+for the signed-in account, including accounts without a project. Opening the drawer
+keeps the count unchanged. Accepting, declining, revoking or reaching expiry removes
+an invitation from the count. The client checks every 30 seconds while visible and
+refreshes when the drawer opens or the tab regains focus. Email delivery is optional.
+
+Declining records `DeclinedAt` without granting access. The old link shows the
+declined status. A manager can send a new invitation.
+
 | Method | Route | Operation |
 | --- | --- | --- |
+| GET | `/api/project-invitations/incoming` | List the account’s pending invitations across projects with `pendingCount` and `invitations`. |
 | GET | `/api/project-invitations/{invitationId}` | View details as the invitee or a project manager. |
 | POST | `/api/project-invitations/{invitationId}/accept` | Accept as the invited account. |
+| POST | `/api/project-invitations/{invitationId}/decline` | Decline as the invited account. Repeating a decline returns 204. |
 | GET | `/api/projects/{projectId}/invitations` | List pending invitations as an owner or admin. |
 | DELETE | `/api/projects/{projectId}/invitations/{invitationId}` | Revoke a pending invitation. Admin invitations require the owner. |
 

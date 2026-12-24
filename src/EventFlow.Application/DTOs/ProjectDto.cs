@@ -13,6 +13,12 @@ namespace EventFlow.Application.DTOs
         bool IsActive, DateTime CreatedAt, DateTime UpdatedAt, string? FirstName, string? LastName);
     public record ProjectMembersResponse(Guid ProjectId, IReadOnlyList<ProjectMemberResponse> Members);
     public record InviteMemberRequest(Guid InviterId, Guid InviteeId, Guid ProjectId);
+    public record IncomingInvitation(Guid InvitationId, Guid ProjectId, string ProjectName,
+        string InviterName, string Role, DateTime CreatedAt, DateTime ExpiresAt);
+    public record IncomingInvitationsResponse(IReadOnlyList<IncomingInvitation> Invitations)
+    {
+        public int PendingCount => Invitations.Count;
+    }
     public record ProjectInvitationResponse(Guid InvitationId, Guid ProjectId, string ProjectName, Guid InviteeUserId,
         Guid InviterUserId, string Role, string Status, DateTime CreatedAt, DateTime ExpiresAt, bool CanAccept);
     public record UpdateMemberRoleRequest(Guid ModifierId, Guid ProjectMembershipId, string NewRole);

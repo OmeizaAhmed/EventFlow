@@ -1,0 +1,93 @@
+.notification-bell { position: relative; }
+.notification-bell span {
+  position: absolute;
+  top: 0;
+  right: -2px;
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: 1em;
+  font: 650 .75rem/18px var(--font-ui);
+  background: var(--DeadLetter-bg);
+  color: var(--DeadLetter-text);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+.drawer.notification-drawer {
+  width: min(100%, 500px);
+  border: 0;
+  background: var(--surface);
+  font-size: 1rem;
+  overscroll-behavior: contain;
+  transform: translateX(0);
+  transition: transform var(--motion) ease-out;
+}
+.notification-drawer::backdrop { transition: opacity var(--motion); }
+.notification-drawer[data-closing] {
+  transform: translateX(100%);
+  transition-timing-function: ease-in;
+  pointer-events: none;
+}
+.notification-drawer[data-closing]::backdrop { opacity: 0; }
+@starting-style {
+  .drawer.notification-drawer { transform: translateX(100%); }
+  .notification-drawer::backdrop { opacity: 0; }
+}
+
+.notification-drawer .overlay-content {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  padding: 16px 24px 24px;
+  min-height: 100%;
+  align-content: start;
+}
+.notification-drawer .overlay-header { padding-bottom: 16px; }
+.notification-drawer .icon-button { margin-right: -8px; }
+.notification-drawer h2, .notification-drawer h3, .invitation-project,
+.invitation-details, .invitation-details > *, .inbox-feedback {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.notification-drawer h2 { font-size: 1.5rem; font-weight: 700; letter-spacing: -.035em; }
+.notification-drawer h2 svg { width: 1em; height: 1em; }
+.notification-drawer h3 { font-size: 1.25rem; font-weight: 650; letter-spacing: -.025em; }
+.notification-drawer h3 span {
+  padding: 0 10px;
+  border-radius: 1em;
+  color: var(--link);
+  background: var(--selected);
+  font-size: .875rem;
+}
+.notification-drawer li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding-block: 24px;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.invitation-project { gap: 14px; }
+.invitation-project .project-tile { width: 52px; height: 52px; padding: 6px; }
+.invitation-project h4 { font-size: 1.125rem; font-weight: 650; letter-spacing: -.015em; }
+.invitation-details, .inbox-feedback { flex-wrap: wrap; justify-content: space-between; }
+.invitation-details > * { gap: 8px; }
+.invitation-details svg { width: 1.2em; height: 1.2em; }
+.invitation-actions { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
+.notification-drawer .button { min-height: 44px; padding-inline: 10px; }
+.inbox-feedback, .notification-drawer .skeleton { margin-top: 16px; }
+.inbox-feedback[role="status"] { color: var(--Delivered-text); justify-content: start; }
+
+@media (max-width: 767px) {
+  .drawer.notification-drawer { width: 100%; font-size: .9375rem; }
+  .notification-drawer .overlay-content { padding-inline: 16px; }
+  .invitation-project .project-tile { width: 44px; height: 44px; }
+  .invitation-actions { gap: 8px; }
+}
+@media (max-width: 380px) {
+  .projects-header > div:has(.notification-bell) { gap: 4px; }
+  .projects-header .wordmark:has(~ .notification-bell) { font-size: 1.125rem; }
+  .dashboard-header:has(.notification-bell) { gap: 2px; padding-inline: 8px; }
+}
+@media (max-width: 320px) {
+  .invitation-actions { grid-template-columns: minmax(0, 1fr); }
+}

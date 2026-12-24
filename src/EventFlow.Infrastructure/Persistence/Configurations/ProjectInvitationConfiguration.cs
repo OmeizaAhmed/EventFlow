@@ -17,5 +17,7 @@ internal sealed class ProjectInvitationConfiguration : IEntityTypeConfiguration<
         builder.HasOne<DomainUser>().WithMany()
             .HasForeignKey(invitation => invitation.InviterUserId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(invitation => new { invitation.ProjectId, invitation.InviteeUserId, invitation.ExpiresAt });
+        builder.HasIndex(i => new { i.InviteeUserId, i.ExpiresAt })
+            .HasFilter("\"AcceptedAt\" IS NULL AND \"RevokedAt\" IS NULL AND \"DeclinedAt\" IS NULL");
     }
 }

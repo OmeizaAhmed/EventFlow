@@ -4,9 +4,9 @@ import { X } from 'lucide-react'
 
 type Props = {
   locked?: boolean; title: string; children: ReactNode; onClose: () => void; className?: string
-  onExitComplete?: () => void
+  onExitComplete?: () => void; titleIcon?: ReactNode
 }
-function Overlay({ title, children, onClose, variant, locked, className, onExitComplete }: Props & { variant: 'modal' | 'drawer' }) {
+function Overlay({ title, titleIcon, children, onClose, variant, locked, className, onExitComplete }: Props & { variant: 'modal' | 'drawer' }) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   useLayoutEffect(() => {
@@ -33,7 +33,7 @@ function Overlay({ title, children, onClose, variant, locked, className, onExitC
     onCancel={event => { event.preventDefault(); if (!locked) onClose() }}
     onClick={event => { if (!locked && event.target === event.currentTarget) onClose() }}>
     <div className="overlay-content">
-      <header className="overlay-header"><h2 id={titleId}>{title}</h2>
+      <header className="overlay-header"><h2 id={titleId}>{titleIcon}{title}</h2>
         {!locked && <button type="button" aria-label={'Close ' + title} className="icon-button" onClick={onClose}><X /></button>}
       </header>
       {children}

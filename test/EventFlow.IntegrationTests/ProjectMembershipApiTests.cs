@@ -10,6 +10,61 @@ namespace EventFlow.IntegrationTests;
 public sealed partial class ProjectApiTests
 {
     [Fact]
+    public async Task IncomingInvitations_AreAccountScopedAndResolveIndependently()
+    {
+        const string inbox = "/api/project-invitations/incoming";
+        using var anonymous = _factory.CreateApiClient();
+        using var unauthorized = await anonymous.GetAsync(inbox);
+        await AssertStatusAsync(HttpStatusCode.Unauthorized, unauthorized);
+        var owner = await RegisterAndLoginAsync();
+        var recipient = await RegisterAndLoginAsync();
+        var first = await CreateProjectAsync(owner.Client, "Payments");
+        var second = await CreateProjectAsync(owner.Client, "Inventory");
+
+        async Task<Guid> Invite(Guid projectId)
+        {
+            using var response = await owner.Client.PostAsJsonAsync($"/api/projects/{projectId}/members",
+                new { InviteeId = recipient.UserId, Role = "Developer" });
+            await AssertStatusAsync(HttpStatusCode.Created, response);
+            return (await ReadAsync<ProjectInvitationResponse>(response)).InvitationId;
+        }
+
+        var declinedId = await Invite(first.ProjectId);
+        var acceptedId = await Invite(second.ProjectId);
+        var list = await recipient.Client.GetFromJsonAsync<IncomingInvitationsResponse>(inbox);
+        Assert.Equal(2, list!.PendingCount);
+        var item = Assert.Single(list.Invitations, i => i.InvitationId == declinedId);
+        Assert.Equal("Payments", item.ProjectName);
+        Assert.Equal("Test User", item.InviterName);
+        Assert.Equal("Developer", item.Role);
+        Assert.Empty((await owner.Client.GetFromJsonAsync<IncomingInvitationsResponse>(inbox))!.Invitations);
+
+        var link = $"/api/project-invitations/{declinedId}";
+        using var wrongUser = await owner.Client.PostAsync(link + "/decline", null);
+        await AssertStatusAsync(HttpStatusCode.NotFound, wrongUser);
+        using var decline = await recipient.Client.PostAsync(link + "/decline", null);
+        await AssertStatusAsync(HttpStatusCode.NoContent, decline);
+        using var repeat = await recipient.Client.PostAsync(link + "/decline", null);
+        await AssertStatusAsync(HttpStatusCode.NoContent, repeat);
+        var details = await recipient.Client.GetFromJsonAsync<ProjectInvitationResponse>(link);
+        Assert.Equal("Declined", details!.Status);
+        Assert.False(details.CanAccept);
+        using var staleLink = await recipient.Client.PostAsync(link + "/accept", null);
+        await AssertStatusAsync(HttpStatusCode.Conflict, staleLink);
+        Assert.Empty((await recipient.Client.GetFromJsonAsync<ProjectResponse[]>("/api/projects"))!);
+        Assert.Empty((await owner.Client.GetFromJsonAsync<ProjectInvitationResponse[]>(
+            $"/api/projects/{first.ProjectId}/invitations"))!);
+
+        var remaining = await recipient.Client.GetFromJsonAsync<IncomingInvitationsResponse>(inbox);
+        Assert.Equal(acceptedId, Assert.Single(remaining!.Invitations).InvitationId);
+        await AcceptInvitationAsync(recipient.Client, acceptedId);
+        using var lateDecline = await recipient.Client.PostAsync($"/api/project-invitations/{acceptedId}/decline", null);
+        await AssertStatusAsync(HttpStatusCode.Conflict, lateDecline);
+        Assert.Equal(0, (await recipient.Client.GetFromJsonAsync<IncomingInvitationsResponse>(inbox))!.PendingCount);
+        Assert.NotEqual(declinedId, await Invite(first.ProjectId));
+    }
+
+    [Fact]
     public async Task Members_InviteChangeRoleDeactivateAndReactivate()
     {
         var owner = await RegisterAndLoginAsync();
@@ -139,6 +194,13 @@ public sealed partial class ProjectApiTests
             await AssertStatusAsync(HttpStatusCode.OK, deactivated);
         }
 
+        if (caseName is "revoked" or "expired")
+        {
+            var incoming = await invitee.Client.GetFromJsonAsync<IncomingInvitationsResponse>("/api/project-invitations/incoming");
+            Assert.Empty(incoming!.Invitations);
+            using var declined = await invitee.Client.PostAsync($"/api/project-invitations/{invitation.InvitationId}/decline", null);
+            await AssertStatusAsync(HttpStatusCode.Conflict, declined);
+        }
         using var accepted = await invitee.Client.PostAsync($"/api/project-invitations/{invitation.InvitationId}/accept", null);
         await AssertStatusAsync(HttpStatusCode.Conflict, accepted);
         Assert.Empty((await invitee.Client.GetFromJsonAsync<ProjectResponse[]>("/api/projects"))!);

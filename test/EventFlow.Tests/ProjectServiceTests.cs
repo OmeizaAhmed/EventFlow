@@ -434,6 +434,8 @@ public partial class ProjectServiceTests
         public Task<Guid?> FindUserIdByEmailAsync(string email) => throw new NotSupportedException();
         public Task<ProjectInvitation?> GetInvitationAsync(Guid invitationId) => throw new NotSupportedException();
         public Task<Guid?> GetInvitedProjectIdAsync(Guid invitationId, Guid inviteeId) => throw new NotSupportedException();
+        public Task<IReadOnlyList<IncomingInvitation>> ListIncomingInvitationsAsync(Guid inviteeId, DateTime now, CancellationToken ct) =>
+            throw new NotSupportedException();
         public Task<IReadOnlyList<ProjectInvitation>> ListPendingInvitationsAsync(Guid projectId, DateTime now) =>
             throw new NotSupportedException();
         public Task<bool> HasPendingInvitationAsync(Guid projectId, Guid inviteeId, DateTime now) =>

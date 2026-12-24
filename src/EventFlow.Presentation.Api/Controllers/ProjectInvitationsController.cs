@@ -10,6 +10,19 @@ namespace EventFlow.Presentation.Api.Controllers;
 [Authorize(Policy = "ValidUserId")]
 public sealed class ProjectInvitationsController(IProjectService projects, ICurrentUser currentUser) : ControllerBase
 {
+    [HttpGet("incoming")]
+    [ProducesResponseType<IncomingInvitationsResponse>(200)]
+    public async Task<IActionResult> Incoming(CancellationToken ct) =>
+        Ok(await projects.ListIncomingInvitationsAsync(currentUser.UserId, ct));
+
+    [HttpPost("{invitationId:guid}/decline")]
+    [ProducesResponseType(204)]
+    public async Task<IActionResult> Decline(Guid invitationId)
+    {
+        await projects.DeclineInvitationAsync(invitationId, currentUser.UserId);
+        return NoContent();
+    }
+
     [HttpGet("{invitationId:guid}")]
     [ProducesResponseType<ProjectInvitationResponse>(200)]
     public async Task<IActionResult> Get(Guid invitationId) =>

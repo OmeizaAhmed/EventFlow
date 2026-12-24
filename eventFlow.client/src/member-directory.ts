@@ -42,6 +42,15 @@ export function expiryHint(expiresAt: string, now: number) {
   return expires === day.toDateString() ? 'Expires tomorrow' : ''
 }
 
+export function invitationExpiry(expiresAt: string, now: number) {
+  if (Date.parse(expiresAt) <= now) return 'Expired'
+  const end = new Date(expiresAt)
+  const start = new Date(now)
+  const calendarDay = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
+  const days = (calendarDay(end) - calendarDay(start)) / 86_400_000
+  return expiryHint(expiresAt, now) || 'Expires in ' + days + ' days'
+}
+
 export function memberDirectory(members: Member[], invitations: ProjectInvitation[], pending: boolean,
   query: string, params: URLSearchParams) {
   const term = query.trim().toLowerCase()

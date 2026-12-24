@@ -20,6 +20,7 @@ export default function AcceptInvitation() {
         {invitation.status === 'Accepted' && <p>Invitation accepted. <Link to={'/projects/' + invitation.projectId}>Open project</Link></p>}
         {invitation.status === 'Expired' && <p>This invitation expired. Ask a project manager for a new invitation.</p>}
         {invitation.status === 'Revoked' && <p>This invitation was revoked.</p>}
+        {invitation.status === 'Declined' && <p>This invitation was declined. Ask a project manager for a new invitation.</p>}
       </> : <p>This invitation is unavailable for this account. Use the email address that received the invitation.</p>}
       {error && <p role="alert" className="error-text">{error}</p>}
       <SignOut switchAccount returnTo={location.pathname + location.search} />

@@ -113,12 +113,22 @@ namespace EventFlow.Infrastructure.Repositories
                 .Select(invitation => (Guid?)invitation.ProjectId).SingleOrDefaultAsync();
 
         public async Task<IReadOnlyList<ProjectInvitation>> ListPendingInvitationsAsync(Guid projectId, DateTime now) =>
-            await PendingInvitations(projectId, now).AsNoTracking()
+            await _context.PendingInvitations(now).Where(i => i.ProjectId == projectId).AsNoTracking()
                 .OrderByDescending(invitation => invitation.CreatedAt).ThenBy(invitation => invitation.Id)
                 .ToListAsync();
 
         public Task<bool> HasPendingInvitationAsync(Guid projectId, Guid inviteeId, DateTime now) =>
-            PendingInvitations(projectId, now).AnyAsync(invitation => invitation.InviteeUserId == inviteeId);
+            _context.PendingInvitations(now).AnyAsync(i => i.ProjectId == projectId && i.InviteeUserId == inviteeId);
+
+        public async Task<IReadOnlyList<IncomingInvitation>> ListIncomingInvitationsAsync(
+            Guid inviteeId, DateTime now, CancellationToken ct) =>
+            await (from i in _context.PendingInvitations(now)
+                   join inviter in _context.DomainUsers on i.InviterUserId equals inviter.UserId
+                   where i.InviteeUserId == inviteeId
+                   orderby i.CreatedAt descending, i.Id
+                   select new IncomingInvitation(i.Id, i.ProjectId, i.Project.Name,
+                       inviter.FirstName + " " + inviter.LastName, i.Role.ToString(), i.CreatedAt, i.ExpiresAt))
+                .ToListAsync(ct);
 
         public async Task AddInvitationAsync(ProjectInvitation invitation)
         {
@@ -126,10 +136,6 @@ namespace EventFlow.Infrastructure.Repositories
             _notifications.Stage(new ProjectInvitationCreated(invitation.Id));
             await _context.SaveChangesAsync();
         }
-
-        private IQueryable<ProjectInvitation> PendingInvitations(Guid projectId, DateTime now) =>
-            _context.Set<ProjectInvitation>().Where(invitation => invitation.ProjectId == projectId &&
-                invitation.AcceptedAt == null && invitation.RevokedAt == null && invitation.ExpiresAt > now);
 
         public async Task<IReadOnlyList<DeliveryFailureRecipient>> GetDeliveryFailureRecipientsAsync(Guid projectId,
             CancellationToken cancellationToken) =>

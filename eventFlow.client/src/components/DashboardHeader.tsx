@@ -6,6 +6,7 @@ import { endpointName, projectBase } from '../api/overview'
 import type { Endpoint } from '../api/overview'
 import { ThemeSwitcher } from './ThemeSwitcher'
 import { ProfileDrawer } from './ProfileDrawer'
+import { Notifications } from './Notifications'
 import { initials } from '../profile'
 
 export function AccountControls({ user, project }: { user: User; project?: Project }) {
@@ -20,6 +21,7 @@ export function AccountControls({ user, project }: { user: User; project?: Proje
   }
   return <>
     <ThemeSwitcher />
+    <Notifications key={user.userId} />
     <button className="avatar" onClick={() => setOpen(true)} aria-label="Open profile" aria-haspopup="dialog">
       {initials(account)}
     </button>

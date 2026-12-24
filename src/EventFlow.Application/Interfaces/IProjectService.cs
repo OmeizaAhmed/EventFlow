@@ -20,6 +20,8 @@ namespace EventFlow.Application.Interfaces
         Task<ProjectInvitationResponse> InviteMemberByEmailAsync(Guid inviterId, string email, Guid projectId,
             ProjectMembershipRole role = ProjectMembershipRole.ReadOnly);
         Task<ProjectInvitationResponse> GetInvitationAsync(Guid invitationId, Guid userId);
+        Task<IncomingInvitationsResponse> ListIncomingInvitationsAsync(Guid inviteeId, CancellationToken ct);
+        Task DeclineInvitationAsync(Guid invitationId, Guid inviteeId);
         Task<IReadOnlyList<ProjectInvitationResponse>> ListPendingInvitationsAsync(Guid projectId, Guid userId);
         Task RevokeInvitationAsync(Guid projectId, Guid invitationId, Guid userId);
         Task<ProjectMemberResponse> AcceptInvitationAsync(Guid invitationId, Guid inviteeId);

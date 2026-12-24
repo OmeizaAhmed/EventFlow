@@ -177,6 +177,23 @@ namespace EventFlow.Application.Services
                 return true;
             });
 
+        public async Task<IncomingInvitationsResponse> ListIncomingInvitationsAsync(Guid inviteeId, CancellationToken ct) =>
+            new(await _projectRepository.ListIncomingInvitationsAsync(inviteeId, _time.GetUtcNow().UtcDateTime, ct));
+
+        public async Task DeclineInvitationAsync(Guid invitationId, Guid inviteeId)
+        {
+            var projectId = await _projectRepository.GetInvitedProjectIdAsync(invitationId, inviteeId)
+                ?? throw new NotFoundException("Invitation", invitationId);
+
+            await _projectRepository.WithProjectLockAsync(projectId, async () =>
+            {
+                var invitation = await RequireInvitationAsync(invitationId);
+                invitation.Decline(_time.GetUtcNow().UtcDateTime);
+                await _projectRepository.SaveChangesAsync();
+                return true;
+            });
+        }
+
         public async Task<ProjectMemberResponse> AcceptInvitationAsync(Guid invitationId, Guid inviteeId)
         {
             var projectId = await _projectRepository.GetInvitedProjectIdAsync(invitationId, inviteeId)

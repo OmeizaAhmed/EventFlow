@@ -15,6 +15,7 @@ public sealed class ProjectInvitation
     public DateTime CreatedAt { get; private set; }
     public DateTime ExpiresAt { get; private set; }
     public DateTime? RevokedAt { get; private set; }
+    public DateTime? DeclinedAt { get; private set; }
     public DateTime? AcceptedAt { get; private set; }
     public Guid? AcceptedMembershipId { get; private set; }
 
@@ -39,6 +40,7 @@ public sealed class ProjectInvitation
 
     public string StatusAt(DateTime now) =>
         AcceptedAt is not null ? "Accepted" :
+        DeclinedAt is not null ? "Declined" :
         RevokedAt is not null ? "Revoked" :
         ExpiresAt <= now ? "Expired" : "Pending";
 
@@ -54,6 +56,14 @@ public sealed class ProjectInvitation
         EnsurePending(now);
         AcceptedAt = now;
         AcceptedMembershipId = membershipId;
+    }
+
+    public void Decline(DateTime now)
+    {
+        if (DeclinedAt is not null)
+            return;
+        EnsurePending(now);
+        DeclinedAt = now;
     }
 
     public void Revoke(DateTime now)

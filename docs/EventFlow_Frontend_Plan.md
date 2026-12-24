@@ -15,7 +15,7 @@ The review found 47 API actions across eight controllers. The React app routes i
 | Deliveries | 4 | Monitoring, attempts and replay |
 | ApiKeys | 5 | Issuance, retrieval, rotation and revocation |
 | ProjectMembers | 7 | Roster, access and ownership |
-| ProjectInvitations | 4 | Review, acceptance and revocation |
+| ProjectInvitations | 6 | Incoming invitations, review, acceptance, decline and revocation |
 
 ### Sitemap
 
@@ -65,12 +65,16 @@ Use the access token for dashboard requests. Refresh the session in the backgrou
 
 Reuse the existing screen. Show the project name, role, status and expiry. Prompt the invited account to sign in and show Accept only when canAccept is true. Open the project after acceptance.
 
-Handle accepted, expired, revoked, invalid and unavailable invitations. Offer account switching for the wrong recipient and suggest requesting a new invitation if the link has expired.
+Handle accepted, declined, expired, revoked, invalid and unavailable invitations. Offer account switching for the wrong recipient and suggest requesting a new invitation if the link has expired.
+
+The account notification drawer on Projects and in the workspace lists pending invitations across projects. Show the project, inviter, role and expiry. Count pending decisions on the bell and hide the badge at zero. Confirm decline and open the project on acceptance.
 
 | Method | API path | Purpose |
 |---|---|---|
+| GET | /api/project-invitations/incoming | List pending invitations for the signed-in account |
 | GET | /api/project-invitations/{invitationId} | Review invitation |
 | POST | /api/project-invitations/{invitationId}/accept | Join project |
+| POST | /api/project-invitations/{invitationId}/decline | Decline invitation |
 
 ### 04   Projects
 
@@ -360,9 +364,9 @@ These are suggested priorities for future work. Keep unsupported actions out of 
 | Medium | Inspection | Search events and deliveries |
 | Medium | Recovery | Replay all deliveries for an event or selected dead letters in bulk |
 | Medium | API keys | Key names and last-used timestamps |
-| Medium | Invitations | Resend, decline and identify recipients by name and email |
+| Medium | Invitations | Resend and identify recipients by name and email |
 | Medium | Operations | Activity logs, audit history and notification preferences |
-| Low | Administration | In-app notification centre and permanent project deletion |
+| Low | Administration | Additional notification types and permanent project deletion |
 
 ### Implementation sequence
 

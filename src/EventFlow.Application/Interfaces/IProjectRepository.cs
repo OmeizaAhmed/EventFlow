@@ -24,6 +24,7 @@ namespace EventFlow.Application.Interfaces
         Task<Guid?> FindUserIdByEmailAsync(string email);
         Task<ProjectInvitation?> GetInvitationAsync(Guid invitationId);
         Task<Guid?> GetInvitedProjectIdAsync(Guid invitationId, Guid inviteeId);
+        Task<IReadOnlyList<IncomingInvitation>> ListIncomingInvitationsAsync(Guid inviteeId, DateTime now, CancellationToken ct);
         Task<IReadOnlyList<ProjectInvitation>> ListPendingInvitationsAsync(Guid projectId, DateTime now);
         Task<bool> HasPendingInvitationAsync(Guid projectId, Guid inviteeId, DateTime now);
         Task AddInvitationAsync(ProjectInvitation invitation);
