@@ -225,8 +225,12 @@ project, source delivery and caller. Without a key each success creates a new de
 Receivers see the same event ID but a new delivery ID. The normal background worker
 handles replays asynchronously, including retries and dead-lettering.
 
-See the [webhook delivery test guide](DELIVERY_TEST_GUIDE.md) for the automated
-suite and a manual walkthrough with a local HTTPS receiver.
+On Windows, double-click [start-receiver.cmd](start-receiver.cmd) or run
+`.\start-receiver.cmd` to start the [test receiver](tools/EventFlow.TestReceiver/README.md)
+and its public ngrok tunnel. Choose the outcome by URL, for example
+`/fail/1`, `/dead-letter`, or `/exhaust`. The
+[webhook delivery test guide](DELIVERY_TEST_GUIDE.md) walks through testing
+these outcomes together with a single event.
 
 ## Project memberships
 
@@ -324,7 +328,7 @@ Set `EVENTFLOW_DASHBOARD_TEST_POSTGRES` to a disposable PostgreSQL admin connect
 to exercise migrations, summaries, SQL paging and concurrent writes on PostgreSQL.
 The dashboard tests create and drop randomly named test databases. The
 [delivery test guide](DELIVERY_TEST_GUIDE.md) covers PostgreSQL-backed delivery
-tests and a manual end-to-end run with a local HTTPS receiver.
+tests and a manual end-to-end run through a public HTTPS forwarding URL.
 
 Run the frontend checks from `eventFlow.client`.
 

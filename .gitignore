@@ -17,6 +17,8 @@ src/**/bin/
 src/**/obj/
 test/**/bin/
 test/**/obj/
+tools/**/bin/
+tools/**/obj/
 
 # Visual Studio user state
 .vs/

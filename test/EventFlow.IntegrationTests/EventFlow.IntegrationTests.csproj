@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\EventFlow.Presentation.Api\EventFlow.Presentation.Api.csproj" />
+    <ProjectReference Include="..\..\tools\EventFlow.TestReceiver\EventFlow.TestReceiver.csproj" />
   </ItemGroup>
 
 </Project>

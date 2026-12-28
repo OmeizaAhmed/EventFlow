@@ -8,10 +8,10 @@ watch the API send real requests through a public HTTPS test receiver.
 From the EventFlow repository root, run this command with the .NET 10 SDK.
 
 ```powershell
-dotnet test EventFlow.slnx --filter "FullyQualifiedName~WebhookTransportTests|FullyQualifiedName~DeliveryProcessorTests|FullyQualifiedName~DeliveryProcessingTests|FullyQualifiedName~ProjectApiTests.Deliveries_"
+dotnet test EventFlow.slnx -m:1 --filter "FullyQualifiedName~TestReceiver|FullyQualifiedName~WebhookSenderTests|FullyQualifiedName~WebhookTransportTests|FullyQualifiedName~DeliveryProcessorTests|FullyQualifiedName~DeliveryProcessingTests|FullyQualifiedName~ProjectApiTests.Deliveries_"
 ```
 
-The suite covers signed sends, retries, dead-lettering, lease recovery,
+The suite runs the test receiver in memory and covers signed sends, retries, dead-lettering, lease recovery,
 delivery inspection, and replay. The integration tests use SQLite by default.
 To run the delivery processing tests against PostgreSQL, set
 `EVENTFLOW_DELIVERY_TEST_POSTGRES` to a connection string for a PostgreSQL
@@ -46,100 +46,74 @@ dotnet run --project src/EventFlow.Presentation.Api --launch-profile https
 
 Leave the API running at `https://localhost:7056`.
 
-### Terminal 2 — HTTPS receiver
+### Terminal 2 — Test receiver
 
-From a scratch directory outside the EventFlow repository, create a receiver
-project.
+On Windows, double-click [start-receiver.cmd](start-receiver.cmd) or run
+`.\start-receiver.cmd` from the repository root. Follow the
+[ngrok sign-in instructions](tools/EventFlow.TestReceiver/README.md#start-with-ngrok-on-windows).
+Keep the window open during retries. For the next step, copy the printed HTTPS
+base URL without a scenario path or `/health`.
 
-```powershell
-dotnet new web -o EventFlow.TestReceiver
-Set-Location EventFlow.TestReceiver
-```
-
-Replace its `Program.cs` with the following code. Use a receiver like this
-with test payloads because it logs the request body.
-
-```csharp
-var builder = WebApplication.CreateBuilder(args);
-var app = builder.Build();
-var statusFile = Path.Combine(app.Environment.ContentRootPath, "status.txt");
-
-app.MapPost("/webhooks", async (HttpRequest request, CancellationToken ct) =>
-{
-    using var reader = new StreamReader(request.Body);
-    var payload = await reader.ReadToEndAsync(ct);
-    app.Logger.LogInformation("Delivery {DeliveryId} for {EventType}: {Payload}",
-        request.Headers["EventFlow-Delivery-Id"].ToString(),
-        request.Headers["EventFlow-Event-Type"].ToString(), payload);
-
-    var status = File.Exists(statusFile)
-        ? (await File.ReadAllTextAsync(statusFile, ct)).Trim()
-        : "200";
-
-    return Results.StatusCode(status switch
-    {
-        "400" => 400,
-        "503" => 503,
-        _ => 200
-    });
-});
-
-app.Run();
-```
-
-Start the receiver and leave it running. This walkthrough assumes both apps
-run on the same computer outside containers. Expose only this test receiver
-through a public HTTPS forwarding endpoint you control. Its certificate must be
-trusted by the EventFlow process. Use a temporary endpoint and test payloads.
+If you already have a different tunnel, run just the receiver.
 
 ```powershell
-dotnet run --no-launch-profile -- --urls https://localhost:7443
+dotnet run --project tools/EventFlow.TestReceiver -- --urls http://127.0.0.1:5088
 ```
 
-## Create a test project and subscribe the receiver
+Forward a temporary public HTTPS URL you control to `http://127.0.0.1:5088`.
+Expose only the receiver. EventFlow requires a trusted certificate and a public
+destination. The forwarding service must pass the path and EventFlow headers
+through unchanged. Check that `GET /health` returns `{"status":"ok"}` through
+the public URL. Use synthetic payloads and close the tunnel after testing.
 
-Open a third PowerShell terminal in the **receiver project directory**. A
-fresh account and project keep the delivery list isolated for this run.
+## Create a test project and subscribe four scenarios
+
+Use a third PowerShell terminal. The new project owner can manage endpoints
+and replay deliveries. Keep credentials in this session only.
 
 ```powershell
 $api = 'https://localhost:7056/api'
 $receiverBaseUrl = Read-Host 'Public HTTPS forwarding URL for the test receiver'
-$receiverStatus = Join-Path $PWD 'status.txt'
 $email = 'delivery-' + [guid]::NewGuid().ToString('N') + '@example.com'
 $password = 'Local-test-9!' + [guid]::NewGuid().ToString('N')
 
-function Post-Json($uri, $body, $headers = @{}) {
+function Invoke-JsonPost($uri, $body, $headers = @{}) {
     Invoke-RestMethod -Method Post -Uri $uri -Headers $headers `
         -ContentType 'application/json' -Body ($body | ConvertTo-Json -Depth 10)
 }
 
-Post-Json "$api/auth/register" @{
+Invoke-JsonPost "$api/auth/register" @{
     email = $email
     password = $password
     firstName = 'Delivery'
     lastName = 'Tester'
 }
-$login = Post-Json "$api/auth/login" @{ email = $email; password = $password }
+$login = Invoke-JsonPost "$api/auth/login" @{ email = $email; password = $password }
 $userHeaders = @{ Authorization = "Bearer $($login.token)" }
-$project = Post-Json "$api/projects" @{ name = 'Delivery test' } $userHeaders
+$project = Invoke-JsonPost "$api/projects" @{ name = 'Delivery test' } $userHeaders
 $projectUrl = "$api/projects/$($project.projectId)"
-$apiKey = Post-Json "$projectUrl/apikeys" @{ isLive = $true } $userHeaders
-$endpoint = Post-Json "$projectUrl/endpoints" @{
-    url = "$($receiverBaseUrl.TrimEnd('/'))/webhooks"
-    description = 'Local delivery receiver'
-} $userHeaders
-Post-Json "$projectUrl/endpoints/$($endpoint.endpointId)/subscriptions" @{
-    eventType = 'order.created'
-} $userHeaders
+$apiKey = Invoke-JsonPost "$projectUrl/apikeys" @{ isLive = $true } $userHeaders
+$receiverBaseUrl = $receiverBaseUrl.TrimEnd('/')
+$endpoints = @{}
+foreach ($path in 'success', 'fail/1', 'dead-letter', 'exhaust') {
+    $endpoint = Invoke-JsonPost "$projectUrl/endpoints" @{
+        url = "$receiverBaseUrl/$path"
+        description = "Receiver $path"
+    } $userHeaders
+    $endpoints[$path] = $endpoint.endpointId
+    $null = Invoke-JsonPost "$projectUrl/endpoints/$($endpoint.endpointId)/subscriptions" @{
+        eventType = 'order.created'
+    } $userHeaders
+}
 ```
 
-In the same terminal, add helpers to publish a fresh event, poll the latest
-delivery for the endpoint, and inspect attempts. Publishing uses the live API
-key. Inspection and replay use the user JWT.
+Publish with the project's live API key. Inspect and replay with the user JWT.
+The publish response is a `202 Accepted` receipt with the event ID and delivery
+count. Use the event ID to isolate this run from earlier deliveries.
 
 ```powershell
 function Publish-TestEvent($orderId) {
-    Post-Json "$projectUrl/events" @{
+    Invoke-JsonPost "$projectUrl/events" @{
         eventType = 'order.created'
         payload = @{ orderId = $orderId }
     } @{
@@ -148,100 +122,70 @@ function Publish-TestEvent($orderId) {
     }
 }
 
-function Wait-DeliveryStatus($status, $deliveryId, $timeoutSeconds = 60) {
-    $deadline = (Get-Date).AddSeconds($timeoutSeconds)
-    do {
-        if ($deliveryId) {
-            $detail = Invoke-RestMethod "$projectUrl/deliveries/$deliveryId" -Headers $userHeaders
-            $delivery = $detail.delivery
-        } else {
-            $listUrl = "$projectUrl/deliveries?endpointId=$($endpoint.endpointId)&pageSize=1"
-            $page = Invoke-RestMethod $listUrl -Headers $userHeaders
-            $delivery = $page.items | Select-Object -First 1
-        }
-        if ($delivery.status -eq $status) { return $delivery }
-        Start-Sleep -Seconds 1
-    } while ((Get-Date) -lt $deadline)
-
-    throw "Expected $status. Last status: $($delivery.status) on $($delivery.deliveryId)."
-}
-
 function Show-Attempts($deliveryId) {
     $page = Invoke-RestMethod "$projectUrl/deliveries/$deliveryId/attempts" -Headers $userHeaders
-    $page.items | Format-Table attemptNumber, httpStatusCode, succeeded, errorMessage
+    $page.items | Sort-Object attemptNumber | Format-Table attemptNumber, httpStatusCode, succeeded, durationMilliseconds
 }
 ```
 
-## Verify success, retries, and replay
+## Verify success, retries and dead letters
 
-Run one block at a time in terminal 3. `Publish-TestEvent` returns no response
-body because the event API responds with `202 Accepted` and an empty body.
-
-### Successful delivery
+Publish once. Run the remaining lines again to refresh progress without
+publishing another event.
 
 ```powershell
-Set-Content $receiverStatus 200
-Publish-TestEvent 'success-001'
-$delivered = Wait-DeliveryStatus 'Delivered'
-Show-Attempts $delivered.deliveryId
+$receipt = Publish-TestEvent 'order-001'
+$receipt | Select-Object eventId, deliveryCount
 ```
-
-Expect one attempt with HTTP `200` and `succeeded` set to `True`. The receiver
-log should show the delivery ID and the `success-001` payload.
-
-### Temporary failure and retry
-
-Run the whole block so the receiver changes to `200` as soon as the first
-failure is recorded. The first retry is due in roughly 15–30 seconds with the
-default settings.
 
 ```powershell
-Set-Content $receiverStatus 503
-Publish-TestEvent 'retry-001'
-$retry = Wait-DeliveryStatus 'RetryScheduled'
-$retry | Select-Object deliveryId, attemptCount, nextRetryAt
-Set-Content $receiverStatus 200
-$recovered = Wait-DeliveryStatus 'Delivered' $retry.deliveryId
-Show-Attempts $recovered.deliveryId
+$page = Invoke-RestMethod "$projectUrl/deliveries?eventId=$($receipt.eventId)" -Headers $userHeaders
+$page.items | Format-Table endpointId, deliveryId, status, attemptCount, nextRetryAt
+foreach ($path in $endpoints.Keys) {
+    $delivery = $page.items | Where-Object { $_.endpointId -eq $endpoints[$path] -and !$_.replayOfDeliveryId }
+    if ($delivery) {
+        Write-Output "$path  $($delivery.deliveryId)"
+        Show-Attempts $delivery.deliveryId
+    }
+}
 ```
 
-Expect HTTP `503` followed by `200` under the same delivery ID.
+Expect four original deliveries. The first retry is due in roughly 15–30 seconds.
+Allow up to nine minutes for all retries with default settings and a healthy worker.
 
-### Permanent failure and replay
+| Path | Expected HTTP attempts | Final status |
+| --- | --- | --- |
+| `/success` | 200 | Delivered |
+| `/fail/1` | 503, 200 | Delivered |
+| `/dead-letter` | 400 | DeadLetter |
+| `/exhaust` | 503 five times | DeadLetter |
+
+## Replay a permanent failure
+
+After the `/dead-letter` delivery reaches `DeadLetter`, change that endpoint's
+URL to a successful scenario before replaying it. This changes the destination
+for future events too. Using `/status/200` keeps it distinct from `/success`.
 
 ```powershell
-Set-Content $receiverStatus 400
-Publish-TestEvent 'dead-letter-001'
-$dead = Wait-DeliveryStatus 'DeadLetter'
-Show-Attempts $dead.deliveryId
-
-Set-Content $receiverStatus 200
-$replay = Invoke-RestMethod -Method Post `
-    -Uri "$projectUrl/deliveries/$($dead.deliveryId)/replay" -Headers $userHeaders
-$replayed = Wait-DeliveryStatus 'Delivered' $replay.deliveryId
-$original = Wait-DeliveryStatus 'DeadLetter' $dead.deliveryId
-$original, $replayed | Format-Table deliveryId, eventId, status, replayOfDeliveryId, attemptCount
-Show-Attempts $replayed.deliveryId
+$endpointId = $endpoints['dead-letter']
+$dead = $page.items | Where-Object { $_.endpointId -eq $endpointId -and !$_.replayOfDeliveryId }
+if ($dead.status -ne 'DeadLetter') { throw 'Refresh progress and wait for DeadLetter first.' }
+$body = @{ url = "$receiverBaseUrl/status/200"; description = 'Recovered receiver' } | ConvertTo-Json
+$null = Invoke-RestMethod -Method Put -Uri "$projectUrl/endpoints/$endpointId" -Headers $userHeaders -ContentType 'application/json' -Body $body
+$replay = Invoke-RestMethod -Method Post -Uri "$projectUrl/deliveries/$($dead.deliveryId)/replay" -Headers $userHeaders
 ```
 
-Expect the original delivery to stay `DeadLetter` with one HTTP `400` attempt.
-The replay should reach `Delivered` with a new delivery ID, the same event ID,
-and `replayOfDeliveryId` pointing to the original.
-
-### Exhausted retries
-
-Leave the receiver on `503` throughout this test. Allow up to nine minutes with
-the default retry settings and a healthy local worker.
+After the worker processes the replay, inspect both deliveries.
 
 ```powershell
-Set-Content $receiverStatus 503
-Publish-TestEvent 'exhausted-001'
-$exhausted = Wait-DeliveryStatus 'DeadLetter' -timeoutSeconds 540
-Show-Attempts $exhausted.deliveryId
-Set-Content $receiverStatus 200
+$original = Invoke-RestMethod "$projectUrl/deliveries/$($dead.deliveryId)" -Headers $userHeaders
+$replayed = Invoke-RestMethod "$projectUrl/deliveries/$($replay.deliveryId)" -Headers $userHeaders
+$original.delivery, $replayed.delivery | Format-Table deliveryId, eventId, status, replayOfDeliveryId, attemptCount
+Show-Attempts $replay.deliveryId
 ```
 
-Expect five attempts returning `503`, followed by `DeadLetter`.
+The original stays `DeadLetter`. The replay should be `Delivered` after one HTTP
+200, with the same event ID, a new delivery ID and a link to the original.
 
 ## Troubleshoot a missing delivery
 

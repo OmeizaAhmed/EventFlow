@@ -12,6 +12,7 @@ using EventFlow.Domain.Enums;
 using EventFlow.Infrastructure.Identity;
 using EventFlow.Infrastructure.Persistence;
 using EventFlow.Infrastructure.Services;
+using EventFlow.TestReceiver;
 using Hangfire;
 using Hangfire.Common;
 using Hangfire.States;
@@ -546,7 +547,42 @@ public sealed class DeliveryProcessingTests : IAsyncLifetime
         Assert.Single(_handler.Requests);
     }
 
-    private async Task<SeededDestination> SeedAsync(bool publish = true)
+    [Theory]
+    [InlineData("/success", DeliveryStatus.Delivered, 200)]
+    [InlineData("/fail/1", DeliveryStatus.Delivered, 503, 200)]
+    [InlineData("/fail/2", DeliveryStatus.Delivered, 503, 503, 200)]
+    [InlineData("/dead-letter", DeliveryStatus.DeadLetter, 400)]
+    [InlineData("/exhaust", DeliveryStatus.DeadLetter, 503, 503, 503)]
+    public async Task TestReceiver_DrivesDeliveryThroughRealSender(string path, DeliveryStatus finalStatus,
+        params int[] expectedStatuses)
+    {
+        await using var receiver = new WebApplicationFactory<ReceiverProgram>();
+        using var transport = new HttpMessageInvoker(receiver.Server.CreateHandler());
+        _handler.ForwardTo = transport;
+        await SeedAsync(path: path);
+
+        for (var i = 0; i < expectedStatuses.Length; i++)
+        {
+            Assert.True(await ProcessNextAsync());
+            var delivery = await ReadDeliveryAsync();
+            var attempt = Assert.Single(delivery.Attempts, a => a.AttemptNumber == i + 1);
+            Assert.Equal(expectedStatuses[i], attempt.HttpStatusCode);
+            using var body = System.Text.Json.JsonDocument.Parse(attempt.ResponseBody!);
+            Assert.Equal(i + 1, body.RootElement.GetProperty("attempt").GetInt32());
+            if (i + 1 == expectedStatuses.Length)
+            {
+                Assert.Equal(finalStatus, delivery.Status);
+                Assert.Null(delivery.NextRetryAt);
+            }
+            else
+            {
+                Assert.Equal(DeliveryStatus.RetryScheduled, delivery.Status);
+                _time.SetUtcNow(new DateTimeOffset(DateTime.SpecifyKind(delivery.NextRetryAt!.Value, DateTimeKind.Utc)));
+            }
+        }
+    }
+
+    private async Task<SeededDestination> SeedAsync(bool publish = true, string path = "/webhook")
     {
         await using var scope = _factory.Services.CreateAsyncScope();
         var services = scope.ServiceProvider;
@@ -557,7 +593,7 @@ public sealed class DeliveryProcessingTests : IAsyncLifetime
         var creation = Project.Create("Delivery integration", owner.UserId);
         var project = creation.Project;
         var secret = signingKeys.GenerateSigningKey();
-        var endpoint = project.RegisterEndpoint("https://receiver.example/webhook", signingKeys.Encrypt(secret), "Receiver");
+        var endpoint = project.RegisterEndpoint($"https://receiver.example{path}", signingKeys.Encrypt(secret), "Receiver");
         endpoint.Subscribe("order.created");
         var apiKey = services.GetRequiredService<IApiKeyService>().Generate(isLive: true);
         project.GenerateApiKey(apiKey.HashedKey, apiKey.KeyPrefix, isLive: true);
@@ -657,6 +693,7 @@ public sealed class DeliveryProcessingTests : IAsyncLifetime
     {
         private readonly Queue<Func<HttpResponseMessage>> _responses = new();
         public List<RecordedRequest> Requests { get; } = new();
+        public HttpMessageInvoker? ForwardTo { get; set; }
 
         public void Enqueue(HttpStatusCode status, string body, TimeSpan? retryAfter = null)
         {
@@ -671,6 +708,9 @@ public sealed class DeliveryProcessingTests : IAsyncLifetime
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
+            if (ForwardTo is not null)
+                return await ForwardTo.SendAsync(request, ct);
+
             Requests.Add(new RecordedRequest(request.Method, request.RequestUri!.ToString(),
                 await request.Content!.ReadAsStringAsync(ct), request.Content.Headers.ContentType?.MediaType,
                 request.Headers.ToDictionary(h => h.Key, h => string.Join(",", h.Value), StringComparer.OrdinalIgnoreCase)));

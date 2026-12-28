@@ -1,0 +1,3 @@
+*
+!*.cs
+!EventFlow.TestReceiver.csproj
