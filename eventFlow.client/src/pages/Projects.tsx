@@ -8,7 +8,6 @@ import { Button, Field } from '../components/Controls'
 import { AccountControls } from '../components/DashboardHeader'
 import { DataTable } from '../components/DataTable'
 import { EmptyState, StatusBadge } from '../components/Feedback'
-import { documentationUrl } from '../components/navigation'
 import { Modal } from '../components/Overlay'
 import { ProjectTile } from '../components/ProjectTile'
 import { projectDirectory, roleLabel, roles, statuses } from '../project-directory'
@@ -105,7 +104,7 @@ export default function Projects() {
     <header className="projects-header">
       <div>
         <Link className="wordmark" to="/projects">EventFlow</Link>
-        <a className="projects-docs" href={documentationUrl} target="_blank" rel="noreferrer"
+        <a className="projects-docs" href="/docs" target="_blank" rel="noreferrer"
           aria-label="Documentation (opens in a new tab)">
           <BookOpen aria-hidden="true" /><span>Documentation</span><ArrowUpRight aria-hidden="true" />
         </a>

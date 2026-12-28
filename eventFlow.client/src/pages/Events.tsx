@@ -14,7 +14,7 @@ import type { EventQuery } from '../event-history'
 import { EventsTable } from '../components/Activity'
 import { Button } from '../components/Controls'
 import { OverviewAction } from '../components/OverviewAction'
-import { documentationUrl } from '../components/navigation'
+import { docsPath } from '../documentation'
 import '../events.css'
 
 type QueryProps = { query: EventQuery; update: (changes: Partial<EventQuery>) => void }
@@ -75,7 +75,8 @@ function NoEvents({ projectId }: { projectId: string }) {
       <Link className="button secondary" to={projectBase(projectId) + '#setup-heading'}>
         <ListChecks />View setup guide
       </Link>
-      <a href={documentationUrl + '#dashboard-api'} target="_blank" rel="noreferrer">
+      <a href={docsPath('publishing-events', projectId)} target="_blank" rel="noreferrer"
+        aria-label="API documentation (opens in a new tab)">
         API documentation<ArrowUpRight />
       </a>
     </div>

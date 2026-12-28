@@ -45,6 +45,14 @@ export function CopyId({ value, to }: { value: string; to?: string }) {
   </span>
 }
 
+export function Timestamp({ value, children }: { value: string; children: string }) {
+  const absolute = new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'long' })
+  return <time className="received" dateTime={value} tabIndex={0} aria-label={absolute}>
+    {children}
+    <span>{absolute}</span>
+  </time>
+}
+
 export function Received({ value }: { value: string }) {
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
@@ -61,16 +69,8 @@ export function Received({ value }: { value: string }) {
         : Math.abs(seconds) >= 60
           ? (['minute', 60] as const)
           : (['second', 1] as const)
-  const absolute = date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'long' })
-  return (
-    <time className="received" dateTime={value} tabIndex={0} aria-label={absolute}>
-      {new Intl.RelativeTimeFormat(undefined, { numeric: 'auto', style: 'short' }).format(
-        Math.round(seconds / divisor),
-        unit,
-      )}
-      <span>{absolute}</span>
-    </time>
-  )
+  const relative = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto', style: 'short' })
+  return <Timestamp value={value}>{relative.format(Math.round(seconds / divisor), unit)}</Timestamp>
 }
 
 export function Pager({ data }: { data: { page: number; pageSize: number; totalCount: number } }) {

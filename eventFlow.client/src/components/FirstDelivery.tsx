@@ -9,11 +9,12 @@ import { hasSubscription, projectBase } from '../api/overview'
 import type { Endpoint } from '../api/overview'
 import { canManageSetup, nextSetupStep } from '../overview-model'
 import { Button } from './Controls'
-import { documentationUrl } from './navigation'
+import { docsPath } from '../documentation'
 import type { Action } from './OverviewAction'
 
-export function IntegrationGuide() {
-  return <a className="integration-guide" href={documentationUrl} target="_blank" rel="noreferrer">
+export function IntegrationGuide({ projectId }: { projectId: string }) {
+  return <a className="integration-guide" href={docsPath('quickstart', projectId)} target="_blank" rel="noreferrer"
+    aria-label="Integration guide (opens in a new tab)">
     <BookOpen />Integration guide<ArrowUpRight />
   </a>
 }
@@ -109,7 +110,7 @@ export function FirstDelivery({ project, endpoints, published, open, refresh }: 
     },
   ]
   return <section className="panel first-delivery" aria-labelledby="setup-heading">
-    <header><h2 ref={heading} tabIndex={-1} id="setup-heading">Set up your first delivery</h2><IntegrationGuide /></header>
+    <header><h2 ref={heading} tabIndex={-1} id="setup-heading">Set up your first delivery</h2><IntegrationGuide projectId={id} /></header>
     <p>Follow these steps to send your first webhook.</p>
     {unavailable && <div className="read-error" role="status">
       Some setup details are unavailable. <Button onClick={refresh}>Try again</Button>

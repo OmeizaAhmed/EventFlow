@@ -3,7 +3,8 @@ import { ArrowUpRight, BookOpen, ChevronsUpDown } from 'lucide-react'
 import { ProjectTile } from './ProjectTile'
 import { canManageSetup } from '../overview-model'
 import type { Project } from '../api/client'
-import { destinations, documentationUrl } from './navigation'
+import { destinations } from './navigation'
+import { docsPath } from '../documentation'
 
 type Props = { project: Project; active: string; unreadCount?: number; switchProject: () => void; close: () => void }
 export function Sidebar({ project, active, unreadCount, switchProject, close }: Props) {
@@ -26,7 +27,8 @@ export function Sidebar({ project, active, unreadCount, switchProject, close }: 
         </Link>
       })}
     </section>)}</nav>
-    <a className="documentation" href={documentationUrl} target="_blank" rel="noreferrer" data-hint="Documentation">
+    <a className="documentation" href={docsPath('', project.projectId)} target="_blank" rel="noreferrer"
+      aria-label="Documentation (opens in a new tab)" data-hint="Documentation">
       <BookOpen /><span>Documentation</span><ArrowUpRight />
     </a>
   </div>

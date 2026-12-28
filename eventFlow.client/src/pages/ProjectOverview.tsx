@@ -180,7 +180,7 @@ export default function ProjectOverview() {
       </dl>
       {!setup && <div className="overview-actions">
         {manage && <Button onClick={() => setAction('Generate API key')}><KeyRound />Generate API key</Button>}
-        <IntegrationGuide />
+        <IntegrationGuide projectId={project.projectId} />
       </div>}
       {action && (
         <OverviewAction project={project} action={action} endpoints={endpoints ?? []}

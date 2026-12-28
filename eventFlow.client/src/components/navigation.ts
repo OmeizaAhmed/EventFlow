@@ -9,5 +9,4 @@ export const destinations = [
   { group: 'Configuration', name: 'API keys', path: '/api-keys', icon: KeyRound },
   { group: 'Administration', name: 'Members', path: '/members', icon: Users },
   { group: 'Administration', name: 'Project settings', path: '/settings', icon: Settings },
-]
-export const documentationUrl = 'https://github.com/OmeizaAhmed/EventFlow/blob/HEAD/README.md'
+] as const

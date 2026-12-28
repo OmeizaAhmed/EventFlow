@@ -28,6 +28,16 @@ export const timestamp = new Intl.DateTimeFormat('en-US', {
   second: '2-digit', hourCycle: 'h23', timeZone: 'UTC', timeZoneName: 'short',
 })
 
+export function retryCountdown(remainingMs: number) {
+  if (remainingMs <= 0) return 'Due now'
+  const seconds = Math.ceil(remainingMs / 1000)
+  if (seconds < 60) return 'in ' + seconds + ' sec'
+  const hours = Math.floor(seconds / 3600)
+  const minutes = Math.floor(seconds / 60) % 60
+  const prefix = hours ? hours + 'h ' : ''
+  return 'in ' + prefix + minutes + 'm ' + String(seconds % 60).padStart(2, '0') + 's'
+}
+
 export function attemptTime(value: string, createdAt: string) {
   const iso = new Date(value).toISOString()
   return iso.startsWith(new Date(createdAt).toISOString().slice(0, 10))

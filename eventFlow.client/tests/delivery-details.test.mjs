@@ -1,9 +1,24 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { attemptTime, isUnreadDeadLetter, replayAccess, shouldMarkRead, timestamp } from '../src/delivery-details.ts'
+import { attemptTime, isUnreadDeadLetter, replayAccess, retryCountdown, shouldMarkRead, timestamp } from '../src/delivery-details.ts'
 
 const active = { isActive: true }
 const developer = { ...active, role: 'Developer' }
+
+test('next retry counts down by the second, including across minute and hour boundaries', () => {
+  assert.equal(retryCountdown(3_600_000), 'in 1h 0m 00s')
+  assert.equal(retryCountdown(61_000), 'in 1m 01s')
+  assert.equal(retryCountdown(59_999), 'in 1m 00s')
+  assert.equal(retryCountdown(59_000), 'in 59 sec')
+  assert.equal(retryCountdown(42_500), 'in 43 sec')
+  assert.equal(retryCountdown(41_500), 'in 42 sec')
+})
+
+test('next retry never rounds down early or counts backwards after the deadline', () => {
+  assert.equal(retryCountdown(1), 'in 1 sec')
+  assert.equal(retryCountdown(0), 'Due now')
+  assert.equal(retryCountdown(-15_000), 'Due now')
+})
 
 test('shared read only applies to unread dead letters opened by event managers', () => {
   const unread = { status: 'DeadLetter', deadLetterReadAt: null }

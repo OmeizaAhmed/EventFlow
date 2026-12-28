@@ -28,6 +28,7 @@ const revalidateWorkspace: ShouldRevalidateFunction = ({ currentUrl, nextUrl, fo
 
 const router = createBrowserRouter([{ errorElement: <RouteError />, hydrateFallbackElement: <Skeleton />, children: [
   { index: true, loader: () => redirect(hasSessionHint() ? '/projects' : '/login') },
+  { path: 'docs/*', lazy: () => import('./pages/Documentation') },
   { path: 'login', element: <Access key="login" />, action: accessAction },
   { path: 'register', element: <Access key="register" registration />, action: accessAction },
   { path: 'logout', action: logoutAction, loader: () => redirect('/login') },
