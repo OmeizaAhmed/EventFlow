@@ -62,16 +62,24 @@ public sealed class DeliveryInspectionRepository(
     public Task<long> UnreadDeadLettersAsync(Guid projectId, CancellationToken ct) =>
         UnreadDeadLetters(context.ProjectDeliveries(projectId)).LongCountAsync(ct);
 
-    public async Task MarkDeadLetterReadAsync(Guid projectId, Guid deliveryId, Guid userId, CancellationToken ct)
+    private Task<int> MarkUnreadAsync(IQueryable<Delivery> target, Guid userId, CancellationToken ct)
     {
         // The unread predicate and both assignments share one UPDATE. Concurrent readers cannot overwrite the first.
         var now = clock.GetUtcNow().UtcDateTime;
-        var target = context.ProjectDeliveries(projectId).Where(d => d.DeliveryId == deliveryId);
-        var changed = await UnreadDeadLetters(context.Deliveries)
+        return UnreadDeadLetters(context.Deliveries)
             .Where(d => target.Select(row => row.DeliveryId).Contains(d.DeliveryId))
             .ExecuteUpdateAsync(update => update
                 .SetProperty(d => d.DeadLetterReadAt, (DateTime?)now)
                 .SetProperty(d => d.DeadLetterReadBy, (Guid?)userId), ct);
+    }
+
+    public Task MarkAllDeadLettersReadAsync(Guid projectId, Guid userId, CancellationToken ct) =>
+        MarkUnreadAsync(context.ProjectDeliveries(projectId), userId, ct);
+
+    public async Task MarkDeadLetterReadAsync(Guid projectId, Guid deliveryId, Guid userId, CancellationToken ct)
+    {
+        var target = context.ProjectDeliveries(projectId).Where(d => d.DeliveryId == deliveryId);
+        var changed = await MarkUnreadAsync(target, userId, ct);
         if (changed != 0) return;
 
         var status = await target.Select(d => (DeliveryStatus?)d.Status).SingleOrDefaultAsync(ct);

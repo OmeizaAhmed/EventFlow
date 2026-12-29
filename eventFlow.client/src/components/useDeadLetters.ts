@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { createContext, useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import type { Project } from '../api/client'
@@ -7,24 +7,31 @@ import type { Delivery } from '../api/overview'
 import { shouldMarkRead } from '../delivery-details'
 import { useApiError } from './useApiError'
 
+export const DeadLetterContext = createContext<{
+  count: number | undefined
+  updateCount: (count: number) => void
+} | null>(null)
+
 export function useDeadLetters(project?: Project, delivery?: Delivery) {
   const { key } = useLocation()
   const describeError = useApiError()
   const [badge, setBadge] = useState<{ projectId: string; count: number }>()
   const [failure, setFailure] = useState<{ delivery: Delivery; message: string }>()
   const [retry, setRetry] = useState(0)
+  const revision = useRef(0)
 
   useEffect(() => {
     if (!project) return
     const { projectId, role } = project
     const controller = new AbortController()
     const { signal } = controller
-    // Only a committed, visible detail view can record a read. Polls only refresh the badge.
+    // Only a visible detail view can automatically record a read. Polls only refresh the badge.
     let pending = delivery && shouldMarkRead(role, delivery) ? delivery : undefined
     let loading = false
     async function refresh() {
       if (document.hidden || loading || signal.aborted) return
       loading = true
+      const startedAt = revision.current
       const target = pending
       pending = undefined
       try {
@@ -43,9 +50,9 @@ export function useDeadLetters(project?: Project, delivery?: Delivery) {
           }
         }
         const { unreadCount } = await getUnreadDeadLetters(projectId, signal)
-        if (!signal.aborted) setBadge({ projectId, count: unreadCount })
+        if (!signal.aborted && revision.current === startedAt) setBadge({ projectId, count: unreadCount })
       } catch (error) {
-        if (signal.aborted) return
+        if (signal.aborted || revision.current !== startedAt) return
         describeError(error)
         if (error instanceof ApiError && [401, 403, 404].includes(error.status)) setBadge(undefined)
       } finally {
@@ -67,6 +74,11 @@ export function useDeadLetters(project?: Project, delivery?: Delivery) {
 
   return {
     count: badge && badge.projectId === project?.projectId ? badge.count : undefined,
+    updateCount: (count: number) => {
+      // Ignore any badge poll started before the bulk update completed.
+      revision.current++
+      if (project) setBadge({ projectId: project.projectId, count })
+    },
     error: failure && failure.delivery === delivery ? failure.message : undefined,
     retry: () => {
       setFailure(undefined)

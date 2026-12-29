@@ -113,6 +113,8 @@ Use 1,250 for the project heading, 18 for the total dead letters across the proj
 
 Delivery summaries include nullable `deadLetterReadAt` and `deadLetterReadBy`. When a visible detail view opens a DeadLetter with no timestamp, Owner, Admin and Developer clients send a bodyless `PUT P/deliveries/{deliveryId}/read`. The server records the first authenticated reader’s user ID and UTC timestamp. Repeating the request preserves both fields. Use the returned `unreadCount` for the sidebar. ReadOnly members can inspect delivery details without changing the shared count. Listing, filtering and replaying deliveries leave the source read status unchanged.
 
+After confirmation, the same roles can send a bodyless `PUT P/dead-letters/read` without query parameters. This marks every unread dead letter in the project as read, including rows outside the current filters and page. Existing first readers and timestamps stay intact. Refresh the list and use the returned `unreadCount` because new dead letters can arrive during the update.
+
 ### 10–11 · Endpoints and subscriptions
 
 Replace `endpoint-directory.ts` with `POST V/endpoints/search` using `{"q":"inventory","status":"Active","pageSize":10}`. Search description, URL or ID up to 2048. Counts ignore only status. Filter for active endpoints when subscribing. Include inactive ones in history pickers. Load options on demand. Resolve a selected ID via `GET P/endpoints/{endpointId}`. Use `hasDeliveryHistory` for delete confirmation. A racing 409 `endpoint_has_deliveries` means offer deactivation. Success is 204.

@@ -364,6 +364,7 @@ public class DeliveryProcessorTests
         public Task<bool> ExistsAsync(Guid projectId, Guid deliveryId, CancellationToken ct) => throw new NotSupportedException();
         public Task<long> UnreadDeadLettersAsync(Guid projectId, CancellationToken ct) => throw new NotSupportedException();
         public Task MarkDeadLetterReadAsync(Guid projectId, Guid deliveryId, Guid userId, CancellationToken ct) => throw new NotSupportedException();
+        public Task MarkAllDeadLettersReadAsync(Guid projectId, Guid userId, CancellationToken ct) => throw new NotSupportedException();
         public Task<DeliverySummary?> FindReplayAsync(ReplayScope scope, CancellationToken ct) => throw new NotSupportedException();
 
         public Task<DeliverySummary> AddAsync(Delivery replay, DeliverySummary receipt, ReplayScope? scope, CancellationToken ct)

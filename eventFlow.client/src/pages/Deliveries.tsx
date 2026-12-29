@@ -1,14 +1,18 @@
 import { useLayoutEffect, useRef } from 'react'
-import { Link, useLoaderData, useNavigation, useRevalidator, useSearchParams } from 'react-router-dom'
+import { Link, useLoaderData, useNavigation, useOutletContext, useRevalidator, useSearchParams } from 'react-router-dom'
 import { RefreshCw } from 'lucide-react'
+import type { Project } from '../api/client'
 import { Button } from '../components/Controls'
 import { DeliveryFilters, DeliveryResults } from '../components/DeliveryResults'
+import { MarkAllDeadLettersRead } from '../components/MarkAllDeadLettersRead'
 import { StatusBadge } from '../components/Feedback'
+import { canManageEvents } from '../delivery-details'
 import { deliveryParams } from '../delivery-history'
 import type { DeliveryQuery } from '../delivery-history'
 import type { deliveriesLoader } from '../overview-loaders'
 
 export default function Deliveries() {
+  const project = useOutletContext<Project>()
   const { query, invalid, deliveries, endpoints, groups, total } = useLoaderData<typeof deliveriesLoader>()
   const [, setParams] = useSearchParams()
   const update = (changes: Partial<DeliveryQuery>) => setParams(deliveryParams(query, changes))
@@ -31,9 +35,13 @@ export default function Deliveries() {
         <h1 tabIndex={-1} ref={heading}>Deliveries</h1>
         <span className="event-count"><span className="sr-only">Project total </span>{total?.toLocaleString() ?? '—'}</span>
       </div>
-      <Button aria-disabled={busy} onClick={busy ? undefined : reload}>
-        <RefreshCw className={busy ? 'spin' : undefined} />Refresh
-      </Button>
+      <div className="overview-actions">
+        {query.status === 'DeadLetter' && canManageEvents(project.role) &&
+          <MarkAllDeadLettersRead project={project} busy={busy} reload={reload} />}
+        <Button aria-disabled={busy} onClick={busy ? undefined : reload}>
+          <RefreshCw className={busy ? 'spin' : undefined} />Refresh
+        </Button>
+      </div>
     </header>
     {busy && <span role="status" className="sr-only">Updating deliveries…</span>}
     <section className="activity-panel" aria-label="Deliveries">

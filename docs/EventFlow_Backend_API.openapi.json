@@ -2251,6 +2251,104 @@
         ]
       }
     },
+    "/api/projects/{projectId}/dead-letters/read": {
+      "put": {
+        "tags": [
+          "Deliveries"
+        ],
+        "summary": "Mark All Dead Letters Read (Deliveries)",
+        "description": "Owner, Admin or Developer. Marks every unread dead letter in this project as read for the team. Preserves previous readers, timestamps and delivery history. Returns the remaining unread count.",
+        "operationId": "Deliveries_MarkAllDeadLettersRead",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeadLetterUnreadCount"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeadLetterUnreadCount"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeadLetterUnreadCount"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. Authentication challenges may be empty.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Authentication challenges may be empty.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "userJwt": [ ]
+          }
+        ]
+      }
+    },
     "/api/projects/{projectId}/deliveries/{deliveryId}/read": {
       "put": {
         "tags": [

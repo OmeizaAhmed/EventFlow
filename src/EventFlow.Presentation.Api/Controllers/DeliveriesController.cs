@@ -23,6 +23,11 @@ public sealed class DeliveriesController(DeliveryInspectionService service, ICur
         service.UnreadDeadLettersAsync(projectId, user.UserId, ct);
 
     [StrictQuery]
+    [HttpPut("~/api/projects/{projectId}/dead-letters/read")]
+    public Task<DeadLetterUnreadCount> MarkAllDeadLettersRead(Guid projectId, CancellationToken ct) =>
+        service.MarkAllDeadLettersReadAsync(projectId, user.UserId, ct);
+
+    [StrictQuery]
     [HttpPut("{deliveryId}/read")]
     public Task<DeadLetterUnreadCount> MarkDeadLetterRead(Guid projectId, Guid deliveryId, CancellationToken ct) =>
         service.MarkDeadLetterReadAsync(projectId, deliveryId, user.UserId, ct);

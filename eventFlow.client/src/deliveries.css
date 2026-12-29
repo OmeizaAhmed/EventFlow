@@ -1,3 +1,5 @@
+.deliveries-page .modal .actions { flex-wrap: wrap; justify-content: flex-end; }
+.deliveries-page .overview-actions .button[aria-disabled="true"] { cursor: default; opacity: .65; }
 .delivery-statuses {
   display: flex;
   flex-wrap: wrap;

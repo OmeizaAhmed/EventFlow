@@ -5,7 +5,7 @@ import { workspaceLoader } from '../routes'
 import { PageError } from '../components/RouteError'
 import { Sidebar } from '../components/Sidebar'
 import { Button } from '../components/Controls'
-import { useDeadLetters } from '../components/useDeadLetters'
+import { DeadLetterContext, useDeadLetters } from '../components/useDeadLetters'
 import { DashboardHeader } from '../components/DashboardHeader'
 import { destinations } from '../components/navigation'
 import { Drawer, Modal } from '../components/Overlay'
@@ -61,7 +61,9 @@ export default function Workspace() {
         {unread.error && <p className="read-error" role="alert">
           Could not mark this dead letter as read. {unread.error} <Button onClick={unread.retry}>Try again</Button>
         </p>}
-        <div key={project.projectId}>{outlet}</div>
+        <DeadLetterContext value={unread}>
+          <div key={project.projectId}>{outlet}</div>
+        </DeadLetterContext>
       </main></div>
     {(panel === 'menu' || exitingMenu) && <Drawer title="Navigation" className="navigation-drawer"
       onClose={closeMenu} onExitComplete={exitingMenu ? finishExit : undefined}>{sidebar}</Drawer>}

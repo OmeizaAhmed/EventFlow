@@ -1,7 +1,7 @@
 import type { Project } from './api/client'
 import type { Delivery, Endpoint } from './api/overview'
 
-function canManageEvents(role: Project['role']) {
+export function canManageEvents(role: Project['role']) {
   return role === 'Owner' || role === 'Admin' || role === 'Developer'
 }
 

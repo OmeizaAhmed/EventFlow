@@ -25,11 +25,23 @@ public sealed class DeliveryInspectionService(IDeliveryInspectionRepository deli
         return new(await deliveries.UnreadDeadLettersAsync(projectId, ct));
     }
 
-    public async Task<DeadLetterUnreadCount> MarkDeadLetterReadAsync(Guid projectId, Guid deliveryId, Guid userId, CancellationToken ct)
+    private async Task AuthorizeReadReceiptAsync(Guid projectId, Guid userId, CancellationToken ct)
     {
         var member = await AuthorizeAsync(projectId, userId, ct);
         if (!member.CanManageEvents())
             throw new ForbiddenException("You do not have permission to mark dead letters as read.");
+    }
+
+    public async Task<DeadLetterUnreadCount> MarkAllDeadLettersReadAsync(Guid projectId, Guid userId, CancellationToken ct)
+    {
+        await AuthorizeReadReceiptAsync(projectId, userId, ct);
+        await deliveries.MarkAllDeadLettersReadAsync(projectId, userId, ct);
+        return new(await deliveries.UnreadDeadLettersAsync(projectId, ct));
+    }
+
+    public async Task<DeadLetterUnreadCount> MarkDeadLetterReadAsync(Guid projectId, Guid deliveryId, Guid userId, CancellationToken ct)
+    {
+        await AuthorizeReadReceiptAsync(projectId, userId, ct);
         await deliveries.MarkDeadLetterReadAsync(projectId, deliveryId, userId, ct);
         return new(await deliveries.UnreadDeadLettersAsync(projectId, ct));
     }

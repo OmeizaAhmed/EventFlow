@@ -14,6 +14,54 @@ public sealed partial class ProjectApiTests
     [Theory]
     [InlineData(ProjectMembershipRole.Admin)]
     [InlineData(ProjectMembershipRole.Developer)]
+    public async Task MarkAllDeadLettersRead_UpdatesOnlyUnreadRowsInThisProject(ProjectMembershipRole role)
+    {
+        var owner = await RegisterAndLoginAsync();
+        var member = await RegisterAndLoginAsync();
+        var project = await CreateProjectAsync(owner.Client);
+        var other = await CreateProjectAsync(owner.Client);
+        await AddMembershipAsync(project.ProjectId, owner.UserId, member.UserId, role);
+        var first = await SeedDeliveryAsync(project.ProjectId, DeliveryStatus.DeadLetter);
+        var second = await SeedDeliveryAsync(project.ProjectId, DeliveryStatus.DeadLetter);
+        var third = await SeedDeliveryAsync(project.ProjectId, DeliveryStatus.DeadLetter);
+        await SeedDeliveryAsync(project.ProjectId, DeliveryStatus.Failed);
+        await SeedDeliveryAsync(other.ProjectId, DeliveryStatus.DeadLetter);
+        var path = $"/api/projects/{project.ProjectId}";
+        var bulk = path + "/dead-letters/read";
+        var list = path + "/deliveries?includeSummary=true";
+        using var single = await owner.Client.PutAsync($"{path}/deliveries/{first}/read", null);
+        Assert.Equal(2, (await ReadAsync<DeadLetterUnreadCount>(single)).UnreadCount);
+        var before = (await owner.Client.GetFromJsonAsync<DeliveryPage<DeliverySummary>>(list))!;
+
+        using var filtered = await member.Client.PutAsync(bulk + "?page=1", null);
+        await AssertStatusAsync(HttpStatusCode.BadRequest, filtered);
+        using var marked = await member.Client.PutAsync(bulk, null);
+        await AssertStatusAsync(HttpStatusCode.OK, marked);
+        Assert.Equal(0, (await ReadAsync<DeadLetterUnreadCount>(marked)).UnreadCount);
+        var after = (await owner.Client.GetFromJsonAsync<DeliveryPage<DeliverySummary>>(list))!;
+        Assert.Equal(4, after.TotalCount);
+        Assert.Equal(3, after.Summary!.ProjectDeadLetterCount);
+        var readAt = after.Items.Single(d => d.DeliveryId == second).DeadLetterReadAt;
+        Assert.NotNull(readAt);
+        foreach (var original in before.Items)
+        {
+            var expected = original.DeliveryId == second || original.DeliveryId == third
+                ? original with { DeadLetterReadAt = readAt, DeadLetterReadBy = member.UserId }
+                : original;
+            Assert.Equal(expected, after.Items.Single(d => d.DeliveryId == original.DeliveryId));
+        }
+        using var repeated = await owner.Client.PutAsync(bulk, null);
+        Assert.Equal(0, (await ReadAsync<DeadLetterUnreadCount>(repeated)).UnreadCount);
+        Assert.Equal(after.Items, (await owner.Client.GetFromJsonAsync<DeliveryPage<DeliverySummary>>(list))!.Items);
+        Assert.Equal(1, (await owner.Client.GetFromJsonAsync<DeadLetterUnreadCount>(
+            $"/api/projects/{other.ProjectId}/dead-letters/unread-count"))!.UnreadCount);
+        await SeedDeliveryAsync(project.ProjectId, DeliveryStatus.DeadLetter);
+        Assert.Equal(1, (await member.Client.GetFromJsonAsync<DeadLetterUnreadCount>(path + "/dead-letters/unread-count"))!.UnreadCount);
+    }
+
+    [Theory]
+    [InlineData(ProjectMembershipRole.Admin)]
+    [InlineData(ProjectMembershipRole.Developer)]
     public async Task DeadLetterRead_IsSharedPerDeliveryAndPreservesFirstReaderAndTotals(ProjectMembershipRole role)
     {
         var owner = await RegisterAndLoginAsync();
@@ -82,6 +130,8 @@ public sealed partial class ProjectApiTests
         var path = $"/api/projects/{project.ProjectId}";
         using var denied = await reader.Client.PutAsync($"{path}/deliveries/{dead}/read", null);
         await AssertStatusAsync(HttpStatusCode.Forbidden, denied);
+        using var deniedBulk = await reader.Client.PutAsync(path + "/dead-letters/read", null);
+        await AssertStatusAsync(HttpStatusCode.Forbidden, deniedBulk);
         using var wrongStatus = await owner.Client.PutAsync($"{path}/deliveries/{failed}/read", null);
         await AssertStatusAsync(HttpStatusCode.Conflict, wrongStatus);
         var count = await reader.Client.GetFromJsonAsync<DeadLetterUnreadCount>(path + "/dead-letters/unread-count");
@@ -239,6 +289,8 @@ public sealed partial class ProjectApiTests
         await AssertStatusAsync(expected, mark);
         using var count = await client.GetAsync($"/api/projects/{projectId}/dead-letters/unread-count");
         await AssertStatusAsync(scenario == "other-project" ? HttpStatusCode.OK : expected, count);
+        using var bulk = await client.PutAsync($"/api/projects/{projectId}/dead-letters/read", null);
+        await AssertStatusAsync(scenario == "other-project" ? HttpStatusCode.OK : expected, bulk);
         await WithDatabaseAsync(async db => Assert.Equal(1, await db.Deliveries.CountAsync()));
     }
 

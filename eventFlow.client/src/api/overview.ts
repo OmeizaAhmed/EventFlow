@@ -40,6 +40,9 @@ export const getUnreadDeadLetters = (projectId: string, signal: AbortSignal) =>
 export const markDeadLetterRead = (projectId: string, deliveryId: string, signal: AbortSignal) =>
   authorized<{ unreadCount: number }>(deliveryPath(projectId, deliveryId) + '/read', { method: 'PUT', signal })
 
+export const markAllDeadLettersRead = (projectId: string, signal: AbortSignal) =>
+  authorized<{ unreadCount: number }>(projectBase(projectId) + '/dead-letters/read', { method: 'PUT', signal })
+
 export const replayDelivery = (projectId: string, deliveryId: string, signal: AbortSignal) =>
   authorized<Delivery>(deliveryPath(projectId, deliveryId) + '/replay', { method: 'POST', signal })
 

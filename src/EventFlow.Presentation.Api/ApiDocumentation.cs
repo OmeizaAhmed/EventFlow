@@ -121,6 +121,7 @@ internal static class ApiDocumentation
             "Deliveries_List" => "Exact IDs and stored type. includeSummary adds project totals and all six status counts after every filter except status. Creation dates refer to the delivery.",
             "Deliveries_Get" => "Returns stored payload, attempt count and current endpoint information. Render payload as untrusted text.",
             "Deliveries_UnreadDeadLetters" => "Shared project count of dead letters with no first reader.",
+            "Deliveries_MarkAllDeadLettersRead" => "Marks every unread dead letter in this project as read for the team. Preserves previous readers, timestamps and delivery history. Returns the remaining unread count.",
             "Deliveries_MarkDeadLetterRead" => "Records the first reader and UTC time for the project. Repeating the request preserves both. Returns the remaining unread count. Other delivery statuses return 409.",
             "Deliveries_Replay" => "Delivered, Failed or DeadLetter only. Project and destination must be active for new work. Optional Idempotency-Key reuses the original queued receipt for 24 hours per caller, project and source.",
             "Endpoints_GetEndpoint" => "hasDeliveryHistory is advisory. Deletion rechecks the constraint.",
@@ -177,7 +178,7 @@ internal static class ApiDocumentation
         if (op.RequestBody != null) statuses.Add(415);
         if (!auth && id is not ("Projects_GetProjects" or "Projects_CreateProject"))
             statuses.AddRange([403, 404]);
-        if (context.Description.HttpMethod != "GET" && controller != "Directories" && action is not ("Logout" or "Refresh"))
+        if (context.Description.HttpMethod != "GET" && controller != "Directories" && action is not ("Logout" or "Refresh" or "MarkAllDeadLettersRead"))
         {
             if (action is not ("Edit" or "Login")) statuses.Add(409);
             if (context.Description.HttpMethod != "DELETE" && action is not ("Replay" or "MarkDeadLetterRead")) statuses.Add(422);
@@ -208,7 +209,7 @@ internal static class ApiDocumentation
         ("Auth", "Refresh" or "Logout") => "Browser refresh cookie.",
         ("Auth", _) => "Public.",
         ("Events", "CreateEvent") => "Live project API key only.",
-        ("Projects", "UpdateProject") or ("Deliveries", "Replay" or "MarkDeadLetterRead") => "Owner, Admin or Developer.",
+        ("Projects", "UpdateProject") or ("Deliveries", "Replay" or "MarkDeadLetterRead" or "MarkAllDeadLettersRead") => "Owner, Admin or Developer.",
         ("ProjectMembers", "TransferOwnership") => "Owner only. Target must be an active Admin.",
         ("ProjectInvitations", "Get") => "Invitee or active project manager.",
         ("ProjectInvitations", "Incoming" or "Accept" or "Decline") => "Invited account only.",

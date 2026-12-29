@@ -72,7 +72,7 @@ export const monitoring: Guide[] = [
     sections: [
       {
         id: 'review', title: 'Review dead letters',
-        body: 'Open **Dead letters** in the sidebar. The list includes deliveries that reached the retry limit or encountered a permanent failure. Select **Inspect** on the affected row.\nThe sidebar count is shared across the project. When an owner, admin or developer opens an unread dead letter, it becomes read for the team. It stays in the list.',
+        body: 'Open **Dead letters** in the sidebar. The list includes deliveries that reached the retry limit or encountered a permanent failure. Select **Inspect** on the affected row.\nThe sidebar count is shared across the project. When an owner, admin or developer opens an unread dead letter, it becomes read for the team. It stays in the list.\nThese roles can also select **Mark all as read** and confirm to mark every unread dead letter in the project as read, including those on other pages or hidden by filters. This leaves delivery history intact and does not replay any deliveries.',
       },
       {
         id: 'diagnose', title: 'Fix the cause',
