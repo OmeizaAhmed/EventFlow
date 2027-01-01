@@ -7,6 +7,7 @@ public class WebhookEndpoint
     public Guid ProjectId { get; private set; }
     public Project Project { get; private set; } = null!;
     public string Url { get; private set; } = string.Empty;
+    public Guid DestinationRevision { get; private set; } = Guid.NewGuid();
     public SigningSecret SigningSecret { get; private set; } = null!;
     public string Description { get; private set; } = string.Empty;
     public bool IsActive { get; private set; }
@@ -106,10 +107,11 @@ public class WebhookEndpoint
     public WebhookEndpoint Update(string url, string description)
     {
         ValidateDescription(description);
-        if (!string.IsNullOrWhiteSpace(url))
+        if (!string.IsNullOrWhiteSpace(url) && !string.Equals(Url, url, StringComparison.Ordinal))
         {
             ParseUrl(url);
             Url = url;
+            DestinationRevision = Guid.NewGuid();
         }
         if (!string.IsNullOrWhiteSpace(description))
         {

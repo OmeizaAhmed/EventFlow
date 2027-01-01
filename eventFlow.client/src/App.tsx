@@ -11,6 +11,8 @@ import ProjectOverview from './pages/ProjectOverview'
 import Events from './pages/Events'
 import EventDetails from './pages/EventDetails'
 import Deliveries from './pages/Deliveries'
+import { batchLoader, historyLoader } from './replay-loaders'
+import './recovery.css'
 import DeliveryDetails from './pages/DeliveryDetails'
 import ProjectSettings from './pages/ProjectSettings'
 import Members from './pages/Members'
@@ -47,6 +49,8 @@ const router = createBrowserRouter([{ errorElement: <RouteError />, hydrateFallb
       { id: 'events', path: 'events', element: <Events />, loader: eventsLoader },
       { id: 'event-details', path: 'events/:eventId', element: <EventDetails />, loader: eventDetailsLoader },
       { id: 'deliveries', path: 'deliveries', element: <Deliveries />, loader: deliveriesLoader },
+      { path: 'dead-letters/replays', lazy: () => import('./pages/ReplayHistory'), loader: historyLoader },
+      { path: 'dead-letters/replays/:batchId', lazy: () => import('./pages/ReplayBatch'), loader: batchLoader },
       { id: 'delivery-details', path: 'deliveries/:deliveryId', element: <DeliveryDetails />,
         loader: deliveryDetailsLoader, action: replayAction },
       { id: 'endpoints', path: 'endpoints', element: <Endpoints />, loader: endpointsLoader,

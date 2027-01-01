@@ -8,7 +8,7 @@ import { Button } from './Controls'
 import { StatusBadge } from './Feedback'
 
 // Preserve the receiver's exact response, including whitespace. Never render HTML.
-function ResponseText({ body }: { body: string }) {
+export function ResponseText({ body }: { body: string }) {
   if (body.length > 32000) return body
   try {
     JSON.parse(body)

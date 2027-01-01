@@ -50,7 +50,8 @@ public sealed partial class DashboardApiTests(ITestOutputHelper output) : IAsync
     private sealed class Clock : TimeProvider
     {
         public DateTimeOffset Now = DateTimeOffset.FromUnixTimeMilliseconds(DateTimeOffset.UtcNow.AddDays(1).ToUnixTimeMilliseconds());
-        public override DateTimeOffset GetUtcNow() => Now;
+        public bool UseSystem;
+        public override DateTimeOffset GetUtcNow() => UseSystem ? DateTimeOffset.UtcNow : Now;
     }
 
     private sealed class Commands : DbCommandInterceptor
@@ -77,6 +78,7 @@ public sealed partial class DashboardApiTests(ITestOutputHelper output) : IAsync
         {
             services.AddSingleton<Serilog.Core.ILogEventSink>(diagnostics);
             services.AddSingleton<TimeProvider>(clock);
+            ConfigureReplayTests(services);
             services.AddSingleton(new PublicationPolicy(true));
             if (admin != null)
             {

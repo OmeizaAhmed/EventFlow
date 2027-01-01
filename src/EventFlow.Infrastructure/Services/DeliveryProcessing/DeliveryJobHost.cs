@@ -10,6 +10,7 @@ internal sealed class DeliveryJobHost(IServiceProvider services, IOptions<Delive
     : IHostedService, IDisposable
 {
     private BackgroundJobServerHostedService? _server;
+    private BackgroundJobServerHostedService? _replayServer;
     private BackgroundJobServerHostedService? _notificationServer;
 
     public async Task StartAsync(CancellationToken cancellationToken)
@@ -25,6 +26,11 @@ internal sealed class DeliveryJobHost(IServiceProvider services, IOptions<Delive
                 : TimeSpan.FromMinutes(1);
             _server = CreateServer(DeliveryJobs.Queue, settings.WorkerCount, interval);
             await _server.StartAsync(cancellationToken);
+            services.GetRequiredService<IRecurringJobManager>().AddOrUpdate<ReplayJobs>(
+                ReplayJobs.RecoveryJobId, ReplayJobs.Queue,
+                job => job.RecoverAsync(CancellationToken.None), Cron.Minutely());
+            _replayServer = CreateServer(ReplayJobs.Queue, settings.ReplayWorkerCount, interval);
+            await _replayServer.StartAsync(cancellationToken);
         }
 
         if (notifications.Value.Enabled)
@@ -52,11 +58,13 @@ internal sealed class DeliveryJobHost(IServiceProvider services, IOptions<Delive
 
     public Task StopAsync(CancellationToken cancellationToken) =>
         Task.WhenAll(_server?.StopAsync(cancellationToken) ?? Task.CompletedTask,
+            _replayServer?.StopAsync(cancellationToken) ?? Task.CompletedTask,
             _notificationServer?.StopAsync(cancellationToken) ?? Task.CompletedTask);
 
     public void Dispose()
     {
         _server?.Dispose();
+        _replayServer?.Dispose();
         _notificationServer?.Dispose();
     }
 }

@@ -6,6 +6,7 @@ using EventFlow.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using EventFlow.Domain.Enums;
 using EventFlow.Domain.Exceptions;
+using EventFlow.Domain.Recovery;
 using System.Text.Json;
 using System.Text;
 using System.Security.Cryptography;
@@ -125,15 +126,26 @@ public sealed class DeliveryInspectionRepository(
     public async Task<DeliverySummary> AddAsync(Delivery delivery, DeliverySummary receipt, ReplayScope? scope,
         CancellationToken ct)
     {
+        await using var transaction = await context.Database.BeginTransactionAsync(ct);
+        if (delivery.RootDeliveryId is Guid root)
+        {
+            await context.LockRootsAsync([root], ct);
+            if (scope != null && await FindReplayAsync(scope, ct) is { } previous) return previous;
+            if (await context.Set<ReplayBatchItem>().AnyAsync(i => i.RootDeliveryId == root &&
+                (i.Status == ReplayItemStatus.Waiting || i.Status == ReplayItemStatus.Active), ct))
+                throw new ConflictException("A bulk replay already holds this delivery.") { Code = "replay_reserved" };
+        }
         context.Deliveries.Add(delivery);
         if (scope == null)
+        {
             await context.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+        }
         else
         {
             var hash = Hash(scope);
             var now = clock.GetUtcNow().UtcDateTime;
             var receipts = context.Set<ReplayReceipt>();
-            await using var transaction = await context.Database.BeginTransactionAsync(ct);
             await receipts.Where(r => r.ScopeHash == hash && r.ExpiresAt <= now).ExecuteDeleteAsync(ct);
             receipts.Add(new ReplayReceipt
             {

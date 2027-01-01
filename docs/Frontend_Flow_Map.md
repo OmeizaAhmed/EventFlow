@@ -23,7 +23,14 @@ flowchart TD
     Events -->|Expand destinations| Delivery["Delivery details"]
     Event -->|Choose destination| Delivery
     Overview -->|All or by status| List["Deliveries"]
-    Dead["Dead letters"] -->|status=DeadLetter| List
+    List -->|status=DeadLetter| Dead["Dead letters"]
+    Dead -->|Inspect| Delivery
+    Dead -->|Endpoint and time window| Preview["Bulk replay preview"]
+    Preview -->|Confirm when enabled| Batch["Replay batch"]
+    Dead --> History["Replay history"]
+    History -->|View details or View failures| Batch
+    Batch -->|Inspect replay or original| Delivery
+    Batch -->|Retry eligible failures| Preview
     List --> Delivery
     Delivery -->|Source event| Event
     Delivery --> Attempts["Inspect attempts and responses"]
@@ -47,7 +54,10 @@ Project paths below begin at `/projects/:projectId`. **Viewed** means the page w
 | 05 | Overview · project root | Viewed | Metrics, status links, recent activity, setup instructions, attention queue and project information. Setup actions are scattered across the page. |
 | 06 | Events · `/events` | Viewed empty | Code supports paging, ID copy and expanding destinations. No exact type filter, refresh, page size selector or Publish action here. Expanded rows lack endpoint names because this page passes an empty endpoint list. |
 | 07 | Event details · `/events/:eventId` | Code | ID, type, time, raw payload and paged destinations. Missing formatted JSON, payload copy and explicit delivery total. |
-| 08 | Deliveries · `/deliveries` | Viewed empty | Status links work via the URL, including `?status=DeadLetter`. Missing filter controls, visible applied status for ordinary filters, refresh, attempt count and next retry in the list. |
+| 08 | Deliveries · `/deliveries` | Code | Filter by status, endpoint and event ID. The Dead letters tab opens the recovery list. |
+| 08a | Dead letters · `/deliveries?status=DeadLetter` | Code | Filter incidents by recovery, endpoint, event and time. Preview across all pages. Only projects enabled for rollout can confirm a batch. |
+| 08b | Replay history · `/dead-letters/replays` | Code | Filter by endpoint, batch status and start date. Open a batch or view only its failures. |
+| 08c | Replay batch · `/dead-letters/replays/:batchId` | Code | Inspect outcomes, expand the latest attempt, review a changed destination and preview eligible failures. `?outcome=Failed` expands the first failure. |
 | 09 | Delivery details · `/deliveries/:deliveryId` | Code | Source event, original delivery, retry time, payload and expandable attempts. Missing replay action, formatted payload, copy and attempt timestamps. |
 | 10 | Endpoints · `/endpoints` | Placeholder viewed | Create and initial subscription exist in Overview. No list or way to revisit and manage an endpoint. |
 | 11 | Endpoint details · `/endpoints/:endpointId` | Missing | No route. Planned tabs cover overview, subscriptions, deliveries and settings. |

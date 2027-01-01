@@ -83,6 +83,7 @@ public class DeliveryProcessorTests
         Assert.True(await fixture.Processor.ProcessNextAsync());
 
         Assert.Equal(DeliveryStatus.RetryScheduled, fixture.Delivery.Status);
+        Assert.Null(fixture.Delivery.DeadLetteredAt);
         var retryAt = Assert.IsType<DateTime>(fixture.Delivery.NextRetryAt);
         var delay = retryAt - fixture.Clock.Now.UtcDateTime;
         Assert.InRange(delay, fixture.Options.InitialRetryDelay / 2, fixture.Options.InitialRetryDelay);
@@ -141,11 +142,29 @@ public class DeliveryProcessorTests
         }
 
         Assert.Equal(DeliveryStatus.DeadLetter, fixture.Delivery.Status);
+        Assert.Equal(fixture.Clock.Now.UtcDateTime, fixture.Delivery.DeadLetteredAt);
+        Assert.False(fixture.Delivery.DeadLetterTimeEstimated);
         Assert.Null(fixture.Delivery.NextRetryAt);
         Assert.Null(fixture.Delivery.LeaseToken);
         Assert.False(await fixture.Processor.ProcessNextAsync());
         Assert.Equal(3, fixture.Sender.Requests.Count);
         Assert.Equal(new[] { 1, 2, 3 }, fixture.Delivery.Attempts.Select(attempt => attempt.AttemptNumber));
+    }
+
+    [Fact]
+    public async Task TimeoutAtLimit_RecordsFailureKindAndTransitionTimeSeparatelyFromAttemptStart()
+    {
+        var fixture = new Fixture();
+        fixture.Options.MaxAttempts = 1;
+        var start = fixture.Clock.Now.AddSeconds(-10);
+        fixture.Sender.Send = (_, _) => Task.FromResult(fixture.Result(SendOutcome.RetryableFailure, null)
+            with { AttemptedAt = start, FailureKind = DeliveryFailureKind.Timeout });
+
+        Assert.True(await fixture.Processor.ProcessNextAsync());
+        var attempt = Assert.Single(fixture.Delivery.Attempts);
+        Assert.Equal(start.UtcDateTime, attempt.AttemptedAt);
+        Assert.Equal(DeliveryFailureKind.Timeout, attempt.FailureKind);
+        Assert.Equal(fixture.Clock.Now.UtcDateTime, fixture.Delivery.DeadLetteredAt);
     }
 
     [Fact]

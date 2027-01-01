@@ -1,16 +1,19 @@
 export class ApiError extends Error {
   readonly status: number
   readonly errors?: Record<string, string[]>
-  constructor(status: number, message: string, errors?: Record<string, string[]>) {
+  readonly code?: string
+  constructor(status: number, message: string, errors?: Record<string, string[]>, code?: string) {
     super(message)
     this.status = status
     this.errors = errors
+    this.code = code
   }
 }
 
 export async function request(path: string, init?: RequestInit) {
   const response = await fetch('/api' + path, { credentials: 'same-origin', redirect: 'error', ...init })
-  if ([502, 503, 504].includes(response.status) || response.headers.get('content-type')?.includes('text/html')) {
+  const contentType = response.headers.get('content-type')
+  if (([502, 503, 504].includes(response.status) && !contentType?.includes('application/problem+json')) || contentType?.includes('text/html')) {
     throw new ApiError(502, import.meta.env.DEV
       ? 'Could not reach the EventFlow API. Check the API launch profile and Vite proxy target.'
       : 'The EventFlow API is unavailable. Please try again later.')
@@ -18,7 +21,7 @@ export async function request(path: string, init?: RequestInit) {
   if (!response.ok) {
     const body = await response.json().catch(() => null)
     const detail = body?.error ?? body?.detail ?? body?.title
-    throw new ApiError(response.status, typeof detail === 'string' ? detail : 'The request could not be completed.', body?.errors)
+    throw new ApiError(response.status, typeof detail === 'string' ? detail : 'The request could not be completed.', body?.errors, body?.code)
   }
   return response
 }

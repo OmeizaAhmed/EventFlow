@@ -11,14 +11,32 @@ public sealed class DeliveryJobScheduler(
         getClient()?.Enqueue<DeliveryJobs>(job => job.SendAsync(deliveryId, CancellationToken.None));
 
     internal void ScheduleRetry(Guid deliveryId, DateTime dueAtUtc)
+        => getClient()?.Schedule<DeliveryJobs>(job => job.SendAsync(deliveryId, CancellationToken.None),
+            RoundUp(dueAtUtc));
+
+    internal void EnqueueBatch(Guid batchId, DateTime? dueAtUtc = null)
+    {
+        try
+        {
+            if (dueAtUtc.HasValue)
+                getClient()?.Schedule<ReplayJobs>(job => job.RunAsync(batchId, CancellationToken.None), RoundUp(dueAtUtc.Value));
+            else
+                getClient()?.Enqueue<ReplayJobs>(job => job.RunAsync(batchId, CancellationToken.None));
+        }
+        catch (Exception)
+        {
+            logger.LogWarning("Could not enqueue replay batch {BatchId}. Recovery will retry", batchId);
+        }
+    }
+
+    private static DateTimeOffset RoundUp(DateTime dueAtUtc)
     {
         // Hangfire stores the schedule score at whole-second precision.
         var fractionalTicks = dueAtUtc.Ticks % TimeSpan.TicksPerSecond;
         if (fractionalTicks != 0)
             dueAtUtc = dueAtUtc.AddTicks(TimeSpan.TicksPerSecond - fractionalTicks);
 
-        getClient()?.Schedule<DeliveryJobs>(job => job.SendAsync(deliveryId, CancellationToken.None),
-            new DateTimeOffset(dueAtUtc, TimeSpan.Zero));
+        return new DateTimeOffset(dueAtUtc, TimeSpan.Zero);
     }
 
     internal void EnqueueCommitted(Guid deliveryId)

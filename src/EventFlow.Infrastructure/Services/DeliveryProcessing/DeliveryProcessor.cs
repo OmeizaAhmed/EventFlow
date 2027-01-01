@@ -1,6 +1,7 @@
 using EventFlow.Application.DTOs;
 using EventFlow.Application.Interfaces;
 using EventFlow.Domain.Entities;
+using DeliveryFailureKind = EventFlow.Domain.Enums.DeliveryFailureKind;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -34,7 +35,7 @@ public sealed class DeliveryProcessor(
         return delivery is null ? null : await SendClaimedAsync(delivery, settings, cancellationToken);
     }
 
-    private async Task<DateTime?> SendClaimedAsync(Delivery delivery, DeliveryProcessingOptions settings,
+    internal async Task<DateTime?> SendClaimedAsync(Delivery delivery, DeliveryProcessingOptions settings,
         CancellationToken cancellationToken)
     {
         var leaseToken = delivery.LeaseToken
@@ -79,21 +80,21 @@ public sealed class DeliveryProcessor(
             result = new WebhookSendResult(
                 WebhookSendOutcome.RetryableFailure, null, null,
                 "Delivery processing failed before an outcome could be recorded.",
-                TimeSpan.Zero, time.GetUtcNow(), null);
+                TimeSpan.Zero, time.GetUtcNow(), null, DeliveryFailureKind.Processing);
         }
 
         cancellationToken.ThrowIfCancellationRequested();
         var succeeded = result.Outcome == WebhookSendOutcome.Success;
         delivery.RecordAttempt(result.StatusCode, result.ErrorMessage, succeeded,
             result.AttemptedAt.UtcDateTime, result.ResponseBody,
-            Math.Max(0, (long)result.Duration.TotalMilliseconds));
+            Math.Max(0, (long)result.Duration.TotalMilliseconds), result.FailureKind);
 
         if (!succeeded)
         {
             if (result.Outcome == WebhookSendOutcome.PermanentFailure ||
                 delivery.AttemptCount >= settings.MaxAttempts)
             {
-                delivery.MarkDeadLetter();
+                delivery.MarkDeadLetter(time.GetUtcNow().UtcDateTime);
             }
             else
             {

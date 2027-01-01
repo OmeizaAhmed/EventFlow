@@ -13,6 +13,7 @@ public static class DependencyInjection
         services.AddScoped<IEventService, EventService>();
         services.AddScoped<DashboardService>();
         services.AddScoped<DeliveryInspectionService>();
+        services.AddScoped<RecoveryService>();
         return services;
     }
 }

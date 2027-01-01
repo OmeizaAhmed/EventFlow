@@ -34,13 +34,15 @@ export default function Workspace() {
   const unread = useDeadLetters(project, deliveryDetails?.detail.delivery)
   const suffix = location.pathname.split('/')[3]
   const path = suffix ? '/' + suffix : ''
-  const deadLetters = deliveries?.query.status === 'DeadLetter'
-  const section = destinations.find(item => item.path === (deadLetters ? path + '?status=DeadLetter' : path))
+  const replay = suffix === 'dead-letters'
+  const deadLetters = replay || deliveries?.query.status === 'DeadLetter'
+  const section = destinations.find(item => item.path === (deadLetters ? '/deliveries?status=DeadLetter' : path))
   if (!project || !section) return <PageError status={404} />
   if (section.path === '/api-keys' && !canManageSetup(project.role)) return <PageError status={403} />
   const active = section.name
   const detail = !!location.pathname.split('/')[4]
-  const title = detail && active === 'Events' ? 'Event details' : detail && active === 'Deliveries' ? 'Delivery details' : active === 'Overview' ? 'Project overview' : active
+  const title = replay ? location.pathname.split('/')[5]?.slice(0, 8) || 'Replay history'
+    : detail && active === 'Events' ? 'Event details' : detail && active === 'Deliveries' ? 'Delivery details' : active === 'Overview' ? 'Project overview' : active
   function toggleSidebar() {
     setCollapsed(!collapsed)
     try { localStorage.setItem(sidebarKey, String(!collapsed)) } catch { /* The toggle still works without storage. */ }

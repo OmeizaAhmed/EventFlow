@@ -8,6 +8,8 @@ import { ThemeSwitcher } from './ThemeSwitcher'
 import { ProfileDrawer } from './ProfileDrawer'
 import { Notifications } from './Notifications'
 import { initials } from '../profile'
+import { batchPath, deadPath, historyPath } from '../api/recovery'
+import { validId } from '../delivery-history'
 
 export function AccountControls({ user, project }: { user: User; project?: Project }) {
   const [open, setOpen] = useState(false)
@@ -34,7 +36,10 @@ type Props = {
   openMenu: () => void; collapsed: boolean; toggleSidebar: () => void
 }
 export function DashboardHeader({ project, endpoint, title, user, openMenu, collapsed, toggleSidebar, invite }: Props) {
-  const { state } = useLocation()
+  const { state, pathname } = useLocation()
+  const replays = historyPath(project.projectId)
+  const inReplay = pathname.startsWith(replays)
+  const originBatch = state?.batchId && validId(state.batchId) ? state.batchId : null
   const toggleLabel = collapsed ? 'Expand sidebar' : 'Collapse sidebar'
   return <header className="dashboard-header">
     <button className="icon-button sidebar-toggle" type="button" aria-label={toggleLabel} title={toggleLabel}
@@ -53,9 +58,22 @@ export function DashboardHeader({ project, endpoint, title, user, openMenu, coll
             search: state?.eventsSearch, hash: state?.eventsHash }}>Events</Link>
           <ChevronRight />
         </>}
-        {title === 'Delivery details' && <>
+        {inReplay && <>
+          <Link className="events-crumb" to={state?.incidentSearch
+            ? { pathname: projectBase(project.projectId) + '/deliveries', search: state.incidentSearch }
+            : deadPath(project.projectId)}>Dead letters</Link><ChevronRight />
+          {title !== 'Replay history' && <>
+            <Link className="events-crumb" to={{ pathname: replays, search: state?.historySearch }} state={state}>Replay history</Link>
+            <ChevronRight />
+          </>}
+        </>}
+        {title === 'Delivery details' && originBatch && <>
+          <Link className="events-crumb" to={{ pathname: batchPath(project.projectId, originBatch), search: state.batchSearch }}
+            state={state}>Replay {originBatch.slice(0, 8)}</Link><ChevronRight />
+        </>}
+        {title === 'Delivery details' && !originBatch && <>
           <Link className="events-crumb" to={{ pathname: '/projects/' + project.projectId + '/deliveries',
-            search: state?.deliveriesSearch }}>Deliveries</Link>
+            search: state?.deliveriesSearch }}>{state?.deliveriesSearch?.includes('status=DeadLetter') ? 'Dead letters' : 'Deliveries'}</Link>
           <ChevronRight />
         </>}
         {endpoint && <>

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using DeliveryFailureKind = EventFlow.Domain.Enums.DeliveryFailureKind;
 
 namespace EventFlow.Application.DTOs
 {
@@ -30,5 +31,6 @@ namespace EventFlow.Application.DTOs
         string? ErrorMessage,
         TimeSpan Duration,
         DateTimeOffset AttemptedAt,
-        TimeSpan? RetryAfter);
+        TimeSpan? RetryAfter,
+        DeliveryFailureKind? FailureKind = null);
 }

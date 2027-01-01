@@ -15,7 +15,7 @@ Paths here include `/api`. The current `request` and `authorized` helpers alread
 
 All page arguments are optional. Defaults are page 1 and page size 25. Valid pages are 1–1,000,000 and sizes 1–100. Keep the 5/10/25/50/100 picker and 3/4-row previews. Change a filter, page size or sort and reset to page 1. Render the returned page and `totalCount`. A valid page past the end returns 200 with empty items and the correct total. After removing the last row, request the previous valid page. Never fetch all pages to populate a tab, selector or badge.
 
-Pass `direction=asc` or `desc`. Only `createdAt` sorts are supported except invitations, which sort by `expiresAt`. Default ascending for members and invitations, descending elsewhere. Ties use ID ascending. Each request has its own snapshot. Retain query state only where safe, debounce text input, cancel obsolete loads via `AbortSignal` and discard late responses. Use a single request per changed list. Keep formatting, copy actions, row selection, keyboard navigation, timers, loading, error, retry and empty states in React.
+Pass `direction=asc` or `desc`. Most lists sort by `createdAt`. Invitations use `expiresAt`, dead-letter incidents use the selected time field, replay history uses `startedAt` and batch items use `position`. Default ascending for members, invitations and batch items, descending elsewhere. Ties use ID ascending. Each request has its own snapshot. Retain query state only where safe, debounce text input, cancel obsolete loads via `AbortSignal` and discard late responses. Use a single request per changed list. Keep formatting, copy actions, row selection, keyboard navigation, timers, loading, error, retry and empty states in React.
 
 Trim `q`. Matching is literal and case-insensitive, including percent and underscore. Filters combine with AND. Omit unused values, including the UI label All. Keep identity searches in memory. Endpoint and key queries require JSON POST bodies, with `{}` for defaults. Keep them out of URLs, logs, analytics and persistent storage. Never transmit pasted credentials as searches.
 
@@ -114,6 +114,28 @@ Use 1,250 for the project heading, 18 for the total dead letters across the proj
 Delivery summaries include nullable `deadLetterReadAt` and `deadLetterReadBy`. When a visible detail view opens a DeadLetter with no timestamp, Owner, Admin and Developer clients send a bodyless `PUT P/deliveries/{deliveryId}/read`. The server records the first authenticated reader’s user ID and UTC timestamp. Repeating the request preserves both fields. Use the returned `unreadCount` for the sidebar. ReadOnly members can inspect delivery details without changing the shared count. Listing, filtering and replaying deliveries leave the source read status unchanged.
 
 After confirmation, the same roles can send a bodyless `PUT P/dead-letters/read` without query parameters. This marks every unread dead letter in the project as read, including rows outside the current filters and page. Existing first readers and timestamps stay intact. Refresh the list and use the returned `unreadCount` because new dead letters can arrive during the update.
+
+### Replay history and failure review
+
+Use the project JWT and the [recovery operations in OpenAPI](EventFlow_Backend_API.openapi.json). All active members can read these routes, including ReadOnly. A read never changes shared dead-letter receipts. Use the API's server timestamps and keep event payloads and receiver response bodies out of history rows.
+
+| Request | Meaning |
+| --- | --- |
+| `GET P/replay-batches` | History with initiator, stored endpoint label, accepted/start/completion times, status, block reason, parent ID and counts. Filter by `endpointId`, `status`, `startedFrom` or `startedBefore`. Start bounds use RFC 3339 with offset, inclusive start and exclusive end. Unstarted batches sort by acceptance time and drop out when either bound is supplied. Default order is newest first. |
+| `GET P/replay-batches/{batchId}` | Read the batch at the confirmation Location. The response includes `batch`, `version`, `criteria`, current `destination`, `followUpBatchIds`, `eligibleForRetry`, `lastApproval` and `asOf`. Use the returned counts for progress. Completed includes delivered, failed and skipped. Remaining includes waiting and active. |
+| `GET P/replay-batches/{batchId}/items?outcome=Failed` | View failures. Omit `outcome` for all items. Other filters are `Waiting`, `Active`, `Remaining`, `Delivered` and `Skipped`. Default order is ascending dispatch position. Use filtered `totalCount` for paging and unfiltered `counts` for the batch. |
+
+Both lists accept `page`, `pageSize` and `direction`. The optional `sortBy` is `startedAt` for history and `position` for items. Batch statuses are `Queued`, `Running`, `Blocked`, `Completed`, `PartialSuccess`, `Failed` and `Skipped`. A missing initiator membership displays as “Former member”.
+
+Use `incidentId`, `sourceId` and `replayDeliveryId` to navigate the first dead letter, the actual replay source and its new delivery. For an expanded failure with a replay ID and a positive last attempt number, call `GET P/deliveries/{replayDeliveryId}/attempts?page={lastAttemptNumber}&pageSize=1`. Treat its response as untrusted text. Display `outcome` as the batch result and `recovery` as the current state. An item can remain Failed in history after another replay has recovered it.
+
+**Project rollout.** Incident lists, previews, batch history and batch details return `availability` with `previewEnabled`, `acceptanceEnabled` and `reason`. Check role and resource activity separately. Require positive availability for new work and check again on the preview. A disabled operation returns HTTP 503 with `bulk_replay_disabled`, `replay_preview_disabled`, `replay_workers_disabled` or `replay_dispatch_paused`. A matching confirmation receipt remains retrievable after rollback. Treat other transport failures as uncertain and reuse the same key.
+
+**Retry remaining failures.** An Owner, Admin or Developer can preview failures from a terminal batch with `POST P/replay-batches/preview` and `{"parentBatchId":"22118959-1487-4877-b7e5-34e95f2eae63","speed":"Standard"}`. Omit all other filters. Check the returned eligibility and exclusions again before confirmation. Follow-ups use the same project rollout controls as new batches.
+
+**Review a changed destination.** Only an Owner, Admin or Developer can approve. For a Blocked batch with `blockReason=destination_changed`, show the current safe URL, endpoint and remaining count. Check project and endpoint activity. After explicit approval, send `POST P/replay-batches/{batchId}/confirm-destination` with `{"destinationRevision":"f6ffea9b-bbae-43fd-9d3b-9daabbfec351","expectedVersion":7}` using the actual `destination.revision` and `version` from the reviewed details. Never send a URL override. Supply one fresh `Idempotency-Key` for this action. Keep it for retries of the same input for 24 hours. HTTP 202 returns the approval receipt and Location for the same batch. The worker resumes only outstanding items.
+
+On HTTP 409 with `batch_changed`, `destination_changed` or `review_not_required`, refresh detail and require a fresh review if still blocked. A reused key with different input returns `idempotency_conflict`. Paused resources return `project_inactive` or `endpoint_inactive`. Neither a retry nor a page refresh grants new permission.
 
 ### 10–11 · Endpoints and subscriptions
 

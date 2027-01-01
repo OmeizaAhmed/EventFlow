@@ -8,6 +8,7 @@ using System.Text;
 using EventFlow.Application.Interfaces;
 using EventFlow.Application.DTOs;
 using EventFlow.Domain.Exceptions;
+using DeliveryFailureKind = EventFlow.Domain.Enums.DeliveryFailureKind;
 
 namespace EventFlow.Infrastructure.Services;
 
@@ -55,7 +56,7 @@ public sealed class WebhookSender : IWebhookSender
         {
             _logger.LogWarning("Webhook delivery {DeliveryId} rejected by the destination policy", request.DeliveryId);
             return new WebhookSendResult(WebhookSendOutcome.PermanentFailure, null, null,
-                ex.Message, Elapsed(), attemptedAt, null);
+                ex.Message, Elapsed(), attemptedAt, null, DeliveryFailureKind.DestinationRejected);
         }
 
         ArgumentNullException.ThrowIfNull(request.Payload);
@@ -112,7 +113,8 @@ public sealed class WebhookSender : IWebhookSender
             _logger.LogWarning("Webhook delivery {DeliveryId} to {Host} timed out after {Timeout}",
                 request.DeliveryId, uri.Host, _options.Timeout);
             return new WebhookSendResult(WebhookSendOutcome.RetryableFailure, null, null,
-                $"Request timed out after {_options.Timeout.TotalSeconds:0.#}s.", Elapsed(), attemptedAt, null);
+                $"Request timed out after {_options.Timeout.TotalSeconds:0.#}s.", Elapsed(), attemptedAt, null,
+                DeliveryFailureKind.Timeout);
         }
         catch (HttpRequestException ex) when (ex.InnerException is WebhookDestinationRejectedException)
         {
@@ -120,7 +122,7 @@ public sealed class WebhookSender : IWebhookSender
             _logger.LogWarning("Webhook delivery {DeliveryId} to {Host} rejected by the destination policy",
                 request.DeliveryId, uri.IdnHost);
             return new WebhookSendResult(WebhookSendOutcome.PermanentFailure, null, null,
-                ex.InnerException.Message, Elapsed(), attemptedAt, null);
+                ex.InnerException.Message, Elapsed(), attemptedAt, null, DeliveryFailureKind.DestinationRejected);
         }
         catch (HttpRequestException ex)
         {
@@ -128,7 +130,7 @@ public sealed class WebhookSender : IWebhookSender
             _logger.LogWarning("Webhook delivery {DeliveryId} to {Host} failed ({RequestError})",
                 request.DeliveryId, uri.IdnHost, ex.HttpRequestError);
             return new WebhookSendResult(WebhookSendOutcome.RetryableFailure, null, null,
-                "Connection to the webhook endpoint failed.", Elapsed(), attemptedAt, null);
+                "Connection to the webhook endpoint failed.", Elapsed(), attemptedAt, null, DeliveryFailureKind.Connection);
         }
         catch (IOException)
         {
@@ -136,7 +138,7 @@ public sealed class WebhookSender : IWebhookSender
             _logger.LogWarning("Webhook delivery {DeliveryId} to {Host} failed while reading the response",
                 request.DeliveryId, uri.IdnHost);
             return new WebhookSendResult(WebhookSendOutcome.RetryableFailure, null, null,
-                "Reading the webhook endpoint response failed.", Elapsed(), attemptedAt, null);
+                "Reading the webhook endpoint response failed.", Elapsed(), attemptedAt, null, DeliveryFailureKind.ResponseRead);
         }
     }
 

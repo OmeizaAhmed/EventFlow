@@ -19,6 +19,8 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <EmbeddedResource Include="../../src/EventFlow.Infrastructure/Persistence/Scripts/BackfillDeadLetterRecovery.sql"
+                      LogicalName="BackfillDeadLetterRecovery.sql" />
   </ItemGroup>
 
   <ItemGroup>

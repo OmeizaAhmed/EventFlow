@@ -5742,6 +5742,194 @@
         ]
       }
     },
+    "/api/project-invitations/incoming": {
+      "get": {
+        "tags": [
+          "ProjectInvitations"
+        ],
+        "summary": "Incoming (ProjectInvitations)",
+        "description": "Invited account only. ",
+        "operationId": "ProjectInvitations_Incoming",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncomingInvitationsResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncomingInvitationsResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncomingInvitationsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. Authentication challenges may be empty.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Authentication challenges may be empty.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "userJwt": [ ]
+          }
+        ]
+      }
+    },
+    "/api/project-invitations/{invitationId}/decline": {
+      "post": {
+        "tags": [
+          "ProjectInvitations"
+        ],
+        "summary": "Decline (ProjectInvitations)",
+        "description": "Invited account only. ",
+        "operationId": "ProjectInvitations_Decline",
+        "parameters": [
+          {
+            "name": "invitationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. Authentication challenges may be empty.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Authentication challenges may be empty.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "userJwt": [ ]
+          }
+        ]
+      }
+    },
     "/api/project-invitations/{invitationId}": {
       "get": {
         "tags": [
@@ -7053,6 +7241,1544 @@
           }
         ]
       }
+    },
+    "/api/projects/{projectId}/dead-letters": {
+      "get": {
+        "tags": [
+          "Recovery"
+        ],
+        "summary": "Dead Letters (Recovery)",
+        "description": "Active project member. One incident per delivery chain. Time bounds apply to the first dead letter. Counts ignore the recovery tab. NeedsReview includes unverifiable records. Sort by the selected time field. Pages start at 1, default size 25, maximum 100. Dates tie-break by ascending ID. RFC 3339 with offset. Inclusive start, exclusive end.",
+        "operationId": "Recovery_DeadLetters",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "endpointId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "eventId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "eventType",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "recovery",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "Unresolved",
+                "Replaying",
+                "Recovered",
+                "ReplayFailed"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "timeField",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "deadLetteredAt",
+                "createdAt"
+              ],
+              "type": "string",
+              "default": "deadLetteredAt"
+            }
+          },
+          {
+            "name": "range",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "15m",
+                "30m",
+                "1h",
+                "3h",
+                "6h",
+                "12h",
+                "24h",
+                "7d"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "maximum": 1000000,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 25
+            }
+          },
+          {
+            "name": "sortBy",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "deadLetteredAt",
+                "createdAt"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "type": "string",
+              "default": "desc"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryPage"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryPage"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. Authentication challenges may be empty.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Authentication challenges may be empty.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "userJwt": [ ]
+          }
+        ]
+      }
+    },
+    "/api/projects/{projectId}/dead-letters/{incidentId}/deliveries": {
+      "get": {
+        "tags": [
+          "Recovery"
+        ],
+        "summary": "Related Deliveries (Recovery)",
+        "description": "Active project member. Original and replay history for the first dead letter. Browsing leaves read receipts unchanged. Pages start at 1, default size 25, maximum 100. Dates tie-break by ascending ID. RFC 3339 with offset. Inclusive start, exclusive end.",
+        "operationId": "Recovery_RelatedDeliveries",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "incidentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "maximum": 1000000,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 25
+            }
+          },
+          {
+            "name": "sortBy",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "createdAt"
+              ],
+              "type": "string",
+              "default": "createdAt"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "type": "string",
+              "default": "desc"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryPageOfRecoveryChainItem"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryPageOfRecoveryChainItem"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryPageOfRecoveryChainItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. Authentication challenges may be empty.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Authentication challenges may be empty.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "userJwt": [ ]
+          }
+        ]
+      }
+    },
+    "/api/projects/{projectId}/replay-batches/preview": {
+      "post": {
+        "tags": [
+          "Recovery"
+        ],
+        "summary": "Preview (Recovery)",
+        "description": "Owner, Admin or Developer. Preview a single active endpoint across all pages. Freeze up to 1,000 eligible sources for 10 minutes without sending or reserving work. No preview ID is issued for zero eligible deliveries. Use RFC 3339 offsets at microsecond precision, inclusive start and exclusive end. Slow, Standard and Fast select 1, 5 and 20 attempts per second. Per project, allow 10 open previews per actor and 100 overall. Each server allows 30 requests per minute per actor and project.",
+        "operationId": "Recovery_Preview",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplayPreviewRequest"
+              },
+              "example": {
+                "endpointId": "efa812d0-4fab-4c37-a89b-c4e608fcaac1",
+                "range": "3h",
+                "timeField": "deadLetteredAt",
+                "speed": "Standard"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplayPreviewRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplayPreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayPreviewResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayPreviewResult"
+                },
+                "example": {
+                  "previewId": "8ec0ff18-2171-459d-8fba-8b292be246e0",
+                  "asOf": "2026-12-31T11:00:00Z",
+                  "expiresAt": "2026-12-31T11:10:00Z",
+                  "endpointId": "efa812d0-4fab-4c37-a89b-c4e608fcaac1",
+                  "endpoint": {
+                    "label": "Analysis",
+                    "isActive": true
+                  },
+                  "endpointUrl": "https://analysis.example/events",
+                  "parentBatchId": null,
+                  "eventId": null,
+                  "eventType": null,
+                  "recovery": null,
+                  "timeField": "deadLetteredAt",
+                  "from": "2026-12-31T08:00:00Z",
+                  "before": "2026-12-31T11:00:00Z",
+                  "attemptsPerSecond": 5,
+                  "matching": 100,
+                  "eligible": 100,
+                  "excluded": {
+                    "alreadyRecovered": 0,
+                    "inProgress": 0,
+                    "needsReview": 0
+                  },
+                  "estimatedCount": 0,
+                  "warnings": [
+                    "The receiver may process an event twice."
+                  ],
+                  "availability": {
+                    "previewEnabled": true,
+                    "acceptanceEnabled": true,
+                    "reason": null
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayPreviewResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. Authentication challenges may be empty.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported Media Type",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Authentication challenges may be empty.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "userJwt": [ ]
+          }
+        ]
+      }
+    },
+    "/api/projects/{projectId}/replay-batches": {
+      "post": {
+        "tags": [
+          "Recovery"
+        ],
+        "summary": "Confirm (Recovery)",
+        "description": "Owner, Admin or Developer. Enabled projects only. Accept exactly one reviewed preview. Requires Idempotency-Key. Same caller, project, key and preview return the initial 202 receipt for 24 hours. Use the Location header for the batch resource. Returns 503 while acceptance is disabled.",
+        "operationId": "Recovery_Confirm",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            "example": "order-42"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmReplayRequest"
+              },
+              "example": {
+                "previewId": "8ec0ff18-2171-459d-8fba-8b292be246e0"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmReplayRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmReplayRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "headers": {
+              "Location": {
+                "description": "Detail URL, requiring a member JWT.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayAccepted"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayAccepted"
+                },
+                "example": {
+                  "batchId": "22118959-1487-4877-b7e5-34e95f2eae63",
+                  "status": "Queued",
+                  "total": 100,
+                  "remaining": 100,
+                  "delivered": 0,
+                  "failed": 0,
+                  "skipped": 0,
+                  "acceptedAt": "2026-12-31T11:00:00Z"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayAccepted"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. Authentication challenges may be empty.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported Media Type",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Authentication challenges may be empty.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "userJwt": [ ]
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "Recovery"
+        ],
+        "summary": "History (Recovery)",
+        "description": "Active project member. Project batches by start time. Unstarted batches sort by acceptance and are excluded by start filters. Pages start at 1, default size 25, maximum 100. Dates tie-break by ascending ID. RFC 3339 with offset. Inclusive start, exclusive end.",
+        "operationId": "Recovery_History",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "endpointId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "Queued",
+                "Running",
+                "Blocked",
+                "Completed",
+                "PartialSuccess",
+                "Failed",
+                "Skipped"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "startedFrom",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "startedBefore",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "maximum": 1000000,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 25
+            }
+          },
+          {
+            "name": "sortBy",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "startedAt"
+              ],
+              "type": "string",
+              "default": "startedAt"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "type": "string",
+              "default": "desc"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayHistoryPage"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayHistoryPage"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "batchId": "22118959-1487-4877-b7e5-34e95f2eae63",
+                      "parentBatchId": null,
+                      "endpointId": "efa812d0-4fab-4c37-a89b-c4e608fcaac1",
+                      "destinationLabel": "Analysis",
+                      "actorId": "3aaaafa0-8695-41ce-8e7b-31af8d141106",
+                      "actorName": "Alex Chen",
+                      "status": "PartialSuccess",
+                      "blockReason": null,
+                      "acceptedAt": "2026-12-31T11:00:00Z",
+                      "startedAt": "2026-12-31T11:00:01Z",
+                      "completedAt": "2026-12-31T11:01:00Z",
+                      "counts": {
+                        "total": 100,
+                        "delivered": 97,
+                        "failed": 3,
+                        "skipped": 0,
+                        "completed": 100,
+                        "remaining": 0
+                      }
+                    }
+                  ],
+                  "totalCount": 1,
+                  "page": 1,
+                  "pageSize": 25,
+                  "asOf": "2026-12-31T11:01:00Z",
+                  "availability": {
+                    "previewEnabled": true,
+                    "acceptanceEnabled": true,
+                    "reason": null
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayHistoryPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. Authentication challenges may be empty.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Authentication challenges may be empty.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "userJwt": [ ]
+          }
+        ]
+      }
+    },
+    "/api/projects/{projectId}/replay-batches/{batchId}": {
+      "get": {
+        "tags": [
+          "Recovery"
+        ],
+        "summary": "Batch (Recovery)",
+        "description": "Active project member. Snapshot of progress, selection, current destination, approval and links. Eligible for retry reflects current recovery of terminal failures.",
+        "operationId": "Recovery_Batch",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "batchId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayBatchDetail"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayBatchDetail"
+                },
+                "example": {
+                  "batch": {
+                    "batchId": "22118959-1487-4877-b7e5-34e95f2eae63",
+                    "parentBatchId": null,
+                    "endpointId": "efa812d0-4fab-4c37-a89b-c4e608fcaac1",
+                    "destinationLabel": "Analysis",
+                    "actorId": "3aaaafa0-8695-41ce-8e7b-31af8d141106",
+                    "actorName": "Alex Chen",
+                    "status": "PartialSuccess",
+                    "blockReason": null,
+                    "acceptedAt": "2026-12-31T11:00:00Z",
+                    "startedAt": "2026-12-31T11:00:01Z",
+                    "completedAt": "2026-12-31T11:01:00Z",
+                    "counts": {
+                      "total": 100,
+                      "delivered": 97,
+                      "failed": 3,
+                      "skipped": 0,
+                      "completed": 100,
+                      "remaining": 0
+                    }
+                  },
+                  "version": 200,
+                  "criteria": {
+                    "from": "2026-12-31T08:00:00Z",
+                    "before": "2026-12-31T11:00:00Z",
+                    "timeField": "deadLetteredAt",
+                    "eventId": null,
+                    "eventType": null,
+                    "recovery": null,
+                    "attemptsPerSecond": 5
+                  },
+                  "destination": {
+                    "url": "https://analysis.example/events",
+                    "revision": "f6ffea9b-bbae-43fd-9d3b-9daabbfec351",
+                    "isActive": true,
+                    "projectActive": true,
+                    "changed": false
+                  },
+                  "followUpBatchIds": [ ],
+                  "eligibleForRetry": 3,
+                  "lastApproval": null,
+                  "asOf": "2026-12-31T11:01:00Z",
+                  "availability": {
+                    "previewEnabled": true,
+                    "acceptanceEnabled": true,
+                    "reason": null
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayBatchDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. Authentication challenges may be empty.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Authentication challenges may be empty.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "userJwt": [ ]
+          }
+        ]
+      }
+    },
+    "/api/projects/{projectId}/replay-batches/{batchId}/items": {
+      "get": {
+        "tags": [
+          "Recovery"
+        ],
+        "summary": "Items (Recovery)",
+        "description": "Active project member. Original batch outcomes with current recovery and latest replay attempt metadata. Counts ignore outcome. Order by position, default ascending. Pages start at 1, default size 25, maximum 100.",
+        "operationId": "Recovery_Items",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "batchId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "outcome",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "Waiting",
+                "Active",
+                "Delivered",
+                "Failed",
+                "Skipped",
+                "Remaining"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "maximum": 1000000,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 25
+            }
+          },
+          {
+            "name": "sortBy",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "position"
+              ],
+              "type": "string",
+              "default": "position"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "type": "string",
+              "default": "asc"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayItemsPage"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayItemsPage"
+                },
+                "example": {
+                  "batchId": "22118959-1487-4877-b7e5-34e95f2eae63",
+                  "items": [
+                    {
+                      "position": 1,
+                      "rootDeliveryId": "b56b94db-124b-412a-8299-fb20743f4a47",
+                      "incidentId": "b56b94db-124b-412a-8299-fb20743f4a47",
+                      "sourceId": "b56b94db-124b-412a-8299-fb20743f4a47",
+                      "replayDeliveryId": "615b6c09-a492-45af-bfd2-f56269b09732",
+                      "eventId": "41f0ccf8-b267-4db1-82b0-532bd2a8498c",
+                      "eventType": "order.created",
+                      "outcome": "Failed",
+                      "skipReason": null,
+                      "startedAt": "2026-12-31T11:00:02Z",
+                      "completedAt": "2026-12-31T11:01:00Z",
+                      "attemptCount": 5,
+                      "lastAttemptNumber": 5,
+                      "lastAttemptAt": "2026-12-31T11:01:00Z",
+                      "lastHttpStatusCode": 503,
+                      "failureKind": null,
+                      "recovery": "ReplayFailed",
+                      "reviewReason": null
+                    }
+                  ],
+                  "totalCount": 3,
+                  "page": 1,
+                  "pageSize": 1,
+                  "counts": {
+                    "total": 100,
+                    "delivered": 97,
+                    "failed": 3,
+                    "skipped": 0,
+                    "completed": 100,
+                    "remaining": 0
+                  },
+                  "asOf": "2026-12-31T11:01:00Z"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayItemsPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. Authentication challenges may be empty.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Authentication challenges may be empty.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "userJwt": [ ]
+          }
+        ]
+      }
+    },
+    "/api/projects/{projectId}/replay-batches/{batchId}/confirm-destination": {
+      "post": {
+        "tags": [
+          "Recovery"
+        ],
+        "summary": "Confirm Destination (Recovery)",
+        "description": "Owner, Admin or Developer. Requires Idempotency-Key. Approve the current destination revision against the reviewed blocked batch version. A changed batch or endpoint returns 409. Repeat the same command for its original receipt for 24 hours.",
+        "operationId": "Recovery_ConfirmDestination",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "batchId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            "example": "order-42"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmDestinationRequest"
+              },
+              "example": {
+                "destinationRevision": "f6ffea9b-bbae-43fd-9d3b-9daabbfec351",
+                "expectedVersion": 7
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmDestinationRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmDestinationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "headers": {
+              "Location": {
+                "description": "Detail URL, requiring a member JWT.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayDestinationReceipt"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayDestinationReceipt"
+                },
+                "example": {
+                  "batchId": "22118959-1487-4877-b7e5-34e95f2eae63",
+                  "version": 8,
+                  "destinationRevision": "f6ffea9b-bbae-43fd-9d3b-9daabbfec351",
+                  "actorId": "3aaaafa0-8695-41ce-8e7b-31af8d141106",
+                  "approvedAt": "2026-12-31T11:01:00Z",
+                  "remaining": 98
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayDestinationReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. Authentication challenges may be empty.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported Media Type",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Authentication challenges may be empty.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "userJwt": [ ]
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -7215,6 +8941,38 @@
           }
         }
       },
+      "ConfirmDestinationRequest": {
+        "required": [
+          "expectedVersion",
+          "destinationRevision"
+        ],
+        "type": "object",
+        "properties": {
+          "destinationRevision": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedVersion": {
+            "minimum": 0,
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ConfirmReplayRequest": {
+        "required": [
+          "previewId"
+        ],
+        "type": "object",
+        "properties": {
+          "previewId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
       "CreateApiKeyRequest": {
         "required": [
           "isLive"
@@ -7279,6 +9037,120 @@
           "name": {
             "maxLength": 200,
             "type": "string"
+          }
+        }
+      },
+      "DeadLetterIncident": {
+        "required": [
+          "incidentId",
+          "rootDeliveryId",
+          "eventId",
+          "eventType",
+          "endpointId",
+          "endpoint",
+          "createdAt",
+          "deadLetteredAt",
+          "deadLetterTimeEstimated",
+          "attemptCount",
+          "lastHttpStatusCode",
+          "failureKind",
+          "recovery",
+          "reviewReason",
+          "latestReplayId",
+          "unreadCount"
+        ],
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rootDeliveryId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "eventType": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "endpointId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "endpoint": {
+            "$ref": "#/components/schemas/Destination"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deadLetteredAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "deadLetterTimeEstimated": {
+            "type": "boolean"
+          },
+          "attemptCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "lastHttpStatusCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "failureKind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "recovery": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reviewReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "latestReplayId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "unreadCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -7472,6 +9344,48 @@
                 "$ref": "#/components/schemas/DeliveryTotals"
               }
             ]
+          }
+        }
+      },
+      "DeliveryPageOfRecoveryChainItem": {
+        "required": [
+          "items",
+          "totalCount",
+          "page",
+          "pageSize"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecoveryChainItem"
+            }
+          },
+          "totalCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "page": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "pageSize": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -8054,6 +9968,67 @@
           }
         }
       },
+      "IncomingInvitation": {
+        "required": [
+          "invitationId",
+          "projectId",
+          "projectName",
+          "inviterName",
+          "role",
+          "createdAt",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "invitationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "inviterName": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "IncomingInvitationsResponse": {
+        "required": [
+          "invitations"
+        ],
+        "type": "object",
+        "properties": {
+          "invitations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IncomingInvitation"
+            }
+          },
+          "pendingCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "InvitationPage": {
         "required": [
           "pendingTotal",
@@ -8528,6 +10503,40 @@
           }
         }
       },
+      "PreviewExclusions": {
+        "required": [
+          "alreadyRecovered",
+          "inProgress",
+          "needsReview"
+        ],
+        "type": "object",
+        "properties": {
+          "alreadyRecovered": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "inProgress": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "needsReview": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "PreviousKey": {
         "required": [
           "apiKeyId",
@@ -8753,6 +10762,235 @@
           }
         }
       },
+      "RecoveryChainItem": {
+        "required": [
+          "deliveryId",
+          "rootDeliveryId",
+          "replayOfDeliveryId",
+          "eventId",
+          "endpointId",
+          "status",
+          "createdAt",
+          "deadLetteredAt",
+          "deadLetterTimeEstimated",
+          "deadLetterReadAt",
+          "deadLetterReadBy"
+        ],
+        "type": "object",
+        "properties": {
+          "deliveryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rootDeliveryId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "replayOfDeliveryId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "endpointId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deadLetteredAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "deadLetterTimeEstimated": {
+            "type": "boolean"
+          },
+          "deadLetterReadAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "deadLetterReadBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "RecoveryCounts": {
+        "required": [
+          "all",
+          "unresolved",
+          "replaying",
+          "recovered",
+          "replayFailed",
+          "needsReview"
+        ],
+        "type": "object",
+        "properties": {
+          "all": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "unresolved": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "replaying": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "recovered": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "replayFailed": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "needsReview": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "RecoveryPage": {
+        "required": [
+          "items",
+          "totalCount",
+          "page",
+          "pageSize",
+          "counts",
+          "asOf",
+          "timeField",
+          "from",
+          "before",
+          "estimatedCount",
+          "unknownTimeCount",
+          "availability"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeadLetterIncident"
+            }
+          },
+          "totalCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "page": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "pageSize": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/RecoveryCounts"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "timeField": {
+            "type": "string"
+          },
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "before": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "estimatedCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "unknownTimeCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "availability": {
+            "$ref": "#/components/schemas/ReplayAvailability"
+          }
+        }
+      },
       "RegisterInput": {
         "required": [
           "email",
@@ -8775,6 +11013,890 @@
           "lastName": {
             "maxLength": 50,
             "type": "string"
+          }
+        }
+      },
+      "ReplayAccepted": {
+        "required": [
+          "batchId",
+          "status",
+          "total",
+          "remaining",
+          "delivered",
+          "failed",
+          "skipped",
+          "acceptedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "batchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "remaining": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "delivered": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "failed": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "skipped": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "acceptedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ReplayAvailability": {
+        "required": [
+          "previewEnabled",
+          "acceptanceEnabled",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "previewEnabled": {
+            "type": "boolean"
+          },
+          "acceptanceEnabled": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ReplayBatchDetail": {
+        "required": [
+          "batch",
+          "version",
+          "criteria",
+          "destination",
+          "followUpBatchIds",
+          "eligibleForRetry",
+          "lastApproval",
+          "asOf",
+          "availability"
+        ],
+        "type": "object",
+        "properties": {
+          "batch": {
+            "$ref": "#/components/schemas/ReplayBatchSummary"
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "criteria": {
+            "$ref": "#/components/schemas/ReplayCriteria"
+          },
+          "destination": {
+            "$ref": "#/components/schemas/ReplayDestination"
+          },
+          "followUpBatchIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "eligibleForRetry": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "lastApproval": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ReplayDestinationReceipt"
+              }
+            ]
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "availability": {
+            "$ref": "#/components/schemas/ReplayAvailability"
+          }
+        }
+      },
+      "ReplayBatchSummary": {
+        "required": [
+          "batchId",
+          "parentBatchId",
+          "endpointId",
+          "destinationLabel",
+          "actorId",
+          "actorName",
+          "status",
+          "blockReason",
+          "acceptedAt",
+          "startedAt",
+          "completedAt",
+          "counts"
+        ],
+        "type": "object",
+        "properties": {
+          "batchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "parentBatchId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "endpointId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "destinationLabel": {
+            "type": "string"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actorName": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "Queued",
+              "Running",
+              "Blocked",
+              "Completed",
+              "PartialSuccess",
+              "Failed",
+              "Skipped"
+            ],
+            "type": "string"
+          },
+          "blockReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "acceptedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "startedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/ReplayCounts"
+          }
+        }
+      },
+      "ReplayCounts": {
+        "required": [
+          "total",
+          "delivered",
+          "failed",
+          "skipped",
+          "completed",
+          "remaining"
+        ],
+        "type": "object",
+        "properties": {
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "delivered": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "failed": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "skipped": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "completed": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "remaining": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "ReplayCriteria": {
+        "required": [
+          "from",
+          "before",
+          "timeField",
+          "eventId",
+          "eventType",
+          "recovery",
+          "attemptsPerSecond"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "before": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "timeField": {
+            "type": "string"
+          },
+          "eventId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "eventType": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "recovery": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "attemptsPerSecond": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "ReplayDestination": {
+        "required": [
+          "url",
+          "revision",
+          "isActive",
+          "projectActive",
+          "changed"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "revision": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "projectActive": {
+            "type": "boolean"
+          },
+          "changed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ReplayDestinationReceipt": {
+        "required": [
+          "batchId",
+          "version",
+          "destinationRevision",
+          "actorId",
+          "approvedAt",
+          "remaining"
+        ],
+        "type": "object",
+        "properties": {
+          "batchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "destinationRevision": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "approvedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "remaining": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "ReplayHistoryPage": {
+        "required": [
+          "items",
+          "totalCount",
+          "page",
+          "pageSize",
+          "asOf",
+          "availability"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReplayBatchSummary"
+            }
+          },
+          "totalCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "page": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "pageSize": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "availability": {
+            "$ref": "#/components/schemas/ReplayAvailability"
+          }
+        }
+      },
+      "ReplayItemsPage": {
+        "required": [
+          "batchId",
+          "items",
+          "totalCount",
+          "page",
+          "pageSize",
+          "counts",
+          "asOf"
+        ],
+        "type": "object",
+        "properties": {
+          "batchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReplayItemSummary"
+            }
+          },
+          "totalCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "page": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "pageSize": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/ReplayCounts"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ReplayItemSummary": {
+        "required": [
+          "position",
+          "rootDeliveryId",
+          "incidentId",
+          "sourceId",
+          "replayDeliveryId",
+          "eventId",
+          "eventType",
+          "outcome",
+          "skipReason",
+          "startedAt",
+          "completedAt",
+          "attemptCount",
+          "lastAttemptNumber",
+          "lastAttemptAt",
+          "lastHttpStatusCode",
+          "failureKind",
+          "recovery",
+          "reviewReason"
+        ],
+        "type": "object",
+        "properties": {
+          "position": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "rootDeliveryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "replayDeliveryId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "eventType": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "Waiting",
+              "Active",
+              "Delivered",
+              "Failed",
+              "Skipped"
+            ],
+            "type": "string"
+          },
+          "skipReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "startedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "attemptCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "lastAttemptNumber": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "lastAttemptAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastHttpStatusCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "failureKind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "recovery": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reviewReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ReplayPreviewRequest": {
+        "type": "object",
+        "properties": {
+          "endpointId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "eventType": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "recovery": {
+            "enum": [
+              "Unresolved",
+              "Replaying",
+              "Recovered",
+              "ReplayFailed"
+            ],
+            "type": "string"
+          },
+          "timeField": {
+            "enum": [
+              "deadLetteredAt",
+              "createdAt"
+            ],
+            "type": "string",
+            "default": "deadLetteredAt"
+          },
+          "range": {
+            "enum": [
+              "15m",
+              "30m",
+              "1h",
+              "3h",
+              "6h",
+              "12h",
+              "24h",
+              "7d"
+            ],
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "before": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "parentBatchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "speed": {
+            "enum": [
+              "Slow",
+              "Standard",
+              "Fast"
+            ],
+            "type": "string",
+            "default": "Standard"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Use endpointId with range or from and before. Alternatively supply only parentBatchId to select failed items from a finished batch. Either mode accepts speed. Omit unused filters."
+      },
+      "ReplayPreviewResult": {
+        "required": [
+          "previewId",
+          "asOf",
+          "expiresAt",
+          "endpointId",
+          "endpoint",
+          "endpointUrl",
+          "parentBatchId",
+          "eventId",
+          "eventType",
+          "recovery",
+          "timeField",
+          "from",
+          "before",
+          "attemptsPerSecond",
+          "matching",
+          "eligible",
+          "excluded",
+          "estimatedCount",
+          "warnings",
+          "availability"
+        ],
+        "type": "object",
+        "properties": {
+          "previewId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "endpointId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "endpoint": {
+            "$ref": "#/components/schemas/Destination"
+          },
+          "endpointUrl": {
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "parentBatchId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "eventId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "eventType": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "recovery": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "timeField": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "before": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "attemptsPerSecond": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "matching": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "eligible": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "excluded": {
+            "$ref": "#/components/schemas/PreviewExclusions"
+          },
+          "estimatedCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "availability": {
+            "$ref": "#/components/schemas/ReplayAvailability"
           }
         }
       },
@@ -9058,6 +12180,9 @@
     },
     {
       "name": "ProjectMembers"
+    },
+    {
+      "name": "Recovery"
     }
   ]
 }

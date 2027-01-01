@@ -6,10 +6,10 @@ using Microsoft.Extensions.Logging;
 
 namespace EventFlow.Application.Services;
 
-public sealed class DeliveryInspectionService(IDeliveryInspectionRepository deliveries,
-    IProjectRepository projects, ILogger<DeliveryInspectionService> logger)
+internal static class DeliveryAccess
 {
-    private async Task<ProjectMembership> AuthorizeAsync(Guid projectId, Guid userId, CancellationToken ct, bool replay = false)
+    internal static async Task<ProjectMembership> AuthorizeAsync(IProjectRepository projects,
+        Guid projectId, Guid userId, CancellationToken ct, bool replay = false)
     {
         var member = await projects.GetMembershipAsync(userId, projectId, ct);
         if (member is null || !member.IsActive)
@@ -18,6 +18,13 @@ public sealed class DeliveryInspectionService(IDeliveryInspectionRepository deli
             throw new ForbiddenException("User does not have permission to replay deliveries.");
         return member;
     }
+}
+
+public sealed class DeliveryInspectionService(IDeliveryInspectionRepository deliveries,
+    IProjectRepository projects, ILogger<DeliveryInspectionService> logger)
+{
+    private Task<ProjectMembership> AuthorizeAsync(Guid projectId, Guid userId, CancellationToken ct, bool replay = false)
+        => DeliveryAccess.AuthorizeAsync(projects, projectId, userId, ct, replay);
 
     public async Task<DeadLetterUnreadCount> UnreadDeadLettersAsync(Guid projectId, Guid userId, CancellationToken ct)
     {

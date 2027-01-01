@@ -10,6 +10,9 @@ public class WebhookEndpointConfiguration : IEntityTypeConfiguration<WebhookEndp
     {
         builder.ToTable("WebhookEndpoints");
         builder.HasKey(e => e.EndpointId);
+        builder.HasIndex(e => e.ProjectId);
+        // Legacy endpoints share the initial sentinel. Revisions are scoped by endpoint ID.
+        builder.Property(e => e.DestinationRevision).HasDefaultValue(Guid.Empty);
 
         builder.Property(e => e.Url).IsRequired().HasMaxLength(2048);
         builder.Property(e => e.Description).HasMaxLength(1024);

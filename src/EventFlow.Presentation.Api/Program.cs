@@ -6,6 +6,7 @@ using EventFlow.Presentation.Api.Middlewares;
 using Serilog;
 using EventFlow.Application.Interfaces;
 using EventFlow.Presentation.Api.Services;
+using System.Threading.RateLimiting;
 
 using var startupLogger = new LoggerConfiguration()
     .WriteTo.Console()
@@ -38,6 +39,24 @@ try
         builder.Configuration.GetValue<bool>("Ingestion:RejectInactiveProjects")));
     builder.Services.AddHttpContextAccessor();
     builder.Services.AddScoped<ICurrentUser, CurrentUser>();
+    builder.Services.AddRateLimiter(options =>
+    {
+        void LimitRequests(string policy) => options.AddPolicy(policy, context =>
+        {
+            var actor = context.RequestServices.GetRequiredService<ICurrentUser>().UserId;
+            Guid.TryParse(context.Request.RouteValues["projectId"]?.ToString(), out var project);
+            return RateLimitPartition.GetFixedWindowLimiter((policy, actor, project), _ => new FixedWindowRateLimiterOptions
+            {
+                Window = TimeSpan.FromMinutes(1), PermitLimit = 30
+            });
+        });
+        LimitRequests("replay-preview");
+        LimitRequests("replay-confirm");
+        options.OnRejected = (rejection, _) => throw new AppException(
+            "Too many replay requests. Try again in a minute.", System.Net.HttpStatusCode.TooManyRequests)
+            { Code = rejection.HttpContext.Request.Path.Value!.EndsWith("/preview", StringComparison.OrdinalIgnoreCase)
+                ? "preview_rate_limited" : "confirmation_rate_limited" };
+    });
     var app = builder.Build();
     app.UseSerilogRequestLogging(options =>
     {
@@ -56,6 +75,7 @@ try
     app.UseCors();
     app.UseAuthentication();
     app.UseAuthorization();
+    app.UseRateLimiter();
 
     // Configure the HTTP request pipeline.
     if (app.Environment.IsDevelopment())

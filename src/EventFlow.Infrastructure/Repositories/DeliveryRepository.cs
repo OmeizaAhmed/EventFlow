@@ -2,6 +2,7 @@ using EventFlow.Application.Interfaces;
 using EventFlow.Application.Notifications;
 using EventFlow.Domain.Entities;
 using EventFlow.Domain.Enums;
+using EventFlow.Domain.Recovery;
 using EventFlow.Infrastructure.Persistence;
 using EventFlow.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
@@ -12,13 +13,20 @@ namespace EventFlow.Infrastructure.Repositories;
 /// Owns one delivery attempt per DI scope. Claiming commits before the caller sends
 /// HTTP; the short completion transaction never spans network delivery.
 /// </summary>
-public sealed class DeliveryRepository(EventFlowDbContext context, NotificationOutbox notifications) : IDeliveryRepository
+public sealed class DeliveryRepository(EventFlowDbContext context, NotificationOutbox notifications,
+    TimeProvider? clock = null) : IDeliveryRepository
 {
     private const int CandidateBatchSize = 16;
 
-    internal Task PurgeExpiredReceiptsAsync(DateTime now, CancellationToken ct) =>
-        context.Set<Persistence.Configurations.ReplayReceipt>().Where(r => r.ExpiresAt <= now)
+    internal async Task PurgeExpiredReceiptsAsync(DateTime now, CancellationToken ct)
+    {
+        await context.Set<Persistence.Configurations.ReplayReceipt>().Where(r => r.ExpiresAt <= now)
             .OrderBy(r => r.ExpiresAt).Take(1000).ExecuteDeleteAsync(ct);
+        await context.Set<ReplayPreview>().Where(p => p.ExpiresAt <= now)
+            .OrderBy(p => p.ExpiresAt).Take(10).ExecuteDeleteAsync(ct);
+        await context.Set<ReplayConfirmationReceipt>().Where(r => r.ExpiresAt <= now)
+            .OrderBy(r => r.ExpiresAt).Take(1000).ExecuteDeleteAsync(ct);
+    }
 
     public async Task<Delivery?> ClaimNextAsync(
         DateTime utcNow,
@@ -49,8 +57,20 @@ public sealed class DeliveryRepository(EventFlowDbContext context, NotificationO
             .Take(limit)
             .ToListAsync(ct);
 
-    public async Task<Delivery?> ClaimAsync(Guid deliveryId, DateTime utcNow, TimeSpan leaseDuration,
+    public Task<Delivery?> ClaimAsync(Guid deliveryId, DateTime utcNow, TimeSpan leaseDuration,
         CancellationToken ct = default)
+        => ClaimCoreAsync(deliveryId, utcNow, leaseDuration, false, ct);
+
+    internal Task<Delivery?> ClaimReplayAsync(Guid deliveryId, DateTime utcNow, TimeSpan leaseDuration,
+        CancellationToken ct)
+    {
+        if (context.Database.CurrentTransaction == null)
+            throw new InvalidOperationException("Replay claims require a dispatch transaction.");
+        return ClaimCoreAsync(deliveryId, utcNow, leaseDuration, true, ct);
+    }
+
+    private async Task<Delivery?> ClaimCoreAsync(Guid deliveryId, DateTime utcNow, TimeSpan leaseDuration,
+        bool replay, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         if (leaseDuration <= TimeSpan.Zero)
@@ -59,7 +79,7 @@ public sealed class DeliveryRepository(EventFlowDbContext context, NotificationO
         var leaseToken = Guid.NewGuid();
         var leaseExpiresAt = utcNow.Add(leaseDuration);
         // The conditional UPDATE lets only one job claim an eligible delivery.
-        var claimed = await EligibleDeliveries(utcNow)
+        var claimed = await EligibleDeliveries(utcNow, replay)
             .Where(d => d.DeliveryId == deliveryId)
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(d => d.Status, DeliveryStatus.Processing)
@@ -92,6 +112,12 @@ public sealed class DeliveryRepository(EventFlowDbContext context, NotificationO
         }
 
         await using var transaction = await context.Database.BeginTransactionAsync(ct);
+        // Lock batch before delivery, in the same order as a reclaim.
+        var owner = delivery.ReplayOfDeliveryId == null ? null :
+            await context.Set<ReplayBatchItem>().Where(i => i.ReplayDeliveryId == delivery.DeliveryId)
+                .Select(i => (Guid?)i.BatchId).SingleOrDefaultAsync(ct);
+        var batch = owner.HasValue ? await context.LockBatchAsync(owner.Value, ct) : null;
+        var now = (clock ?? TimeProvider.System).GetUtcNow().UtcDateTime;
 
         // This conditional no-op UPDATE fences the claimant and holds the row lock
         // until SaveChanges commits. Without it, a stale attempt insert could hit
@@ -111,6 +137,16 @@ public sealed class DeliveryRepository(EventFlowDbContext context, NotificationO
 
         try
         {
+            if (batch != null)
+            {
+                var item = await context.Set<ReplayBatchItem>().SingleAsync(i => i.ReplayDeliveryId == delivery.DeliveryId, ct);
+                if (item.Status != ReplayItemStatus.Active || item.LeaseToken != leaseToken)
+                {
+                    context.ChangeTracker.Clear();
+                    return false;
+                }
+                ReplayProgress.Record(item, delivery.Status, now);
+            }
             if (delivery.Status == DeliveryStatus.DeadLetter)
             {
                 notifications.Stage(new DeliveryFailedNotification(delivery.Event.ProjectId, delivery.DeliveryId,
@@ -118,7 +154,10 @@ public sealed class DeliveryRepository(EventFlowDbContext context, NotificationO
             }
 
             await context.SaveChangesAsync(ct);
+            if (batch != null)
+                await ReplayProgress.RefreshAsync(context, batch, now, ct);
             await transaction.CommitAsync(ct);
+            if (batch != null) ReplayMetrics.RecordCompletion(batch);
             return true;
         }
         catch (DbUpdateConcurrencyException)
@@ -129,8 +168,9 @@ public sealed class DeliveryRepository(EventFlowDbContext context, NotificationO
         }
     }
 
-    private IQueryable<Delivery> EligibleDeliveries(DateTime utcNow) =>
+    private IQueryable<Delivery> EligibleDeliveries(DateTime utcNow, bool replay = false) =>
         context.Deliveries.Where(d =>
+            context.Set<ReplayBatchItem>().Any(i => i.ReplayDeliveryId == d.DeliveryId) == replay &&
             (d.Status == DeliveryStatus.Queued ||
              (d.Status == DeliveryStatus.RetryScheduled && d.NextRetryAt <= utcNow) ||
              (d.Status == DeliveryStatus.Processing && d.LeaseExpiresAt <= utcNow)) &&

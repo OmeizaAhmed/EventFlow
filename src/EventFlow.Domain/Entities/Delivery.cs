@@ -7,12 +7,15 @@ public class Delivery
     public Guid DeliveryId { get; private set; }
     public Guid EventId { get; private set; }
     public Guid? ReplayOfDeliveryId { get; private set; }
+    public Guid? RootDeliveryId { get; private set; }
     public Event Event { get; private set; } = null!;
     public Guid EndpointId { get; private set; }
     public WebhookEndpoint Endpoint { get; private set; } = null!;
     public DeliveryStatus Status { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime? NextRetryAt { get; private set; }
+    public DateTime? DeadLetteredAt { get; private set; }
+    public bool DeadLetterTimeEstimated { get; private set; }
     public DateTime? DeadLetterReadAt { get; private set; }
     public Guid? DeadLetterReadBy { get; private set; }
     public Guid? LeaseToken { get; private set; }
@@ -26,9 +29,11 @@ public class Delivery
 
     public static Delivery Create(Guid eventId, Guid endpointId)
     {
+        var id = Guid.NewGuid();
         return new Delivery
         {
-            DeliveryId = Guid.NewGuid(),
+            DeliveryId = id,
+            RootDeliveryId = id,
             EventId = eventId,
             EndpointId = endpointId,
             Status = DeliveryStatus.Queued,
@@ -42,6 +47,8 @@ public class Delivery
             throw new ConflictException("Only delivered, failed, or dead-letter deliveries can be replayed.");
         var replay = Create(EventId, EndpointId);
         replay.ReplayOfDeliveryId = DeliveryId;
+        // A legacy child with unknown ancestry must never become its own root.
+        replay.RootDeliveryId = RootDeliveryId ?? (ReplayOfDeliveryId == null ? DeliveryId : null);
         return replay;
     }
 
@@ -54,7 +61,8 @@ public class Delivery
         bool succeeded,
         DateTime attemptedAt,
         string? responseBody,
-        long durationMilliseconds)
+        long durationMilliseconds,
+        DeliveryFailureKind? failureKind = null)
     {
         if (!CanTransitionTo(succeeded ? DeliveryStatus.Delivered : DeliveryStatus.Failed))
             throw new ValidationException($"Cannot record an attempt while Delivery is {Status}");
@@ -64,7 +72,8 @@ public class Delivery
 
         _attempts.Add(new DeliveryAttempt(
             DeliveryId, AttemptCount + 1, httpStatusCode, errorMessage, succeeded,
-            attemptedAt, responseBody, durationMilliseconds));
+            attemptedAt, responseBody, durationMilliseconds,
+            succeeded || httpStatusCode.HasValue ? null : failureKind));
         Status = succeeded ? DeliveryStatus.Delivered : DeliveryStatus.Failed;
         NextRetryAt = null;
         LeaseToken = null;
@@ -80,11 +89,30 @@ public class Delivery
         NextRetryAt = retryAt;
     }
 
-    public void MarkDeadLetter()
+    public void MarkDeadLetter() => MarkDeadLetter(DateTime.UtcNow);
+
+    // A reserved replay may become unnecessary while waiting for a retry or lease recovery.
+    // End the child without manufacturing an HTTP attempt or a new dead-letter incident.
+    public void StopReplay()
+    {
+        if (ReplayOfDeliveryId == null || Status is not
+            (DeliveryStatus.Queued or DeliveryStatus.RetryScheduled or DeliveryStatus.Processing))
+            throw new ConflictException("Only outstanding replays can be stopped.");
+        Status = DeliveryStatus.Failed;
+        NextRetryAt = null;
+        LeaseToken = null;
+        LeaseExpiresAt = null;
+    }
+
+    public void MarkDeadLetter(DateTime utcNow)
     {
         if (Status != DeliveryStatus.Failed && Status != DeliveryStatus.RetryScheduled)
             throw new ValidationException($"Cannot dead-letter a Delivery in {Status} state");
 
+        if (utcNow.Kind != DateTimeKind.Utc)
+            throw new ValidationException("Dead-letter time must be UTC.");
+
+        DeadLetteredAt = utcNow;
         Status = DeliveryStatus.DeadLetter;
         NextRetryAt = null;
     }

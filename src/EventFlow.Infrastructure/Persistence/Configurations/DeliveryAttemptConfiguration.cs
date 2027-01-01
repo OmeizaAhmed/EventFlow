@@ -8,7 +8,8 @@ public class DeliveryAttemptConfiguration : IEntityTypeConfiguration<DeliveryAtt
 {
     public void Configure(EntityTypeBuilder<DeliveryAttempt> builder)
     {
-        builder.ToTable("DeliveryAttempts");
+        builder.ToTable("DeliveryAttempts", table => table.HasCheckConstraint("CK_DeliveryAttempts_FailureKind",
+            "\"FailureKind\" IS NULL OR (NOT \"Succeeded\" AND \"HttpStatusCode\" IS NULL)"));
         builder.HasKey(a => a.DeliveryAttemptId);
         builder.Property(a => a.DeliveryAttemptId).ValueGeneratedNever();
         builder.HasIndex(a => new { a.DeliveryId, a.AttemptNumber }).IsUnique();

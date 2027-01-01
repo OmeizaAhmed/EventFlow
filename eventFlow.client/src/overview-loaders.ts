@@ -7,6 +7,7 @@ import { endpointView } from './endpoint-details'
 import { readDeliveryQuery, statuses, validId } from './delivery-history'
 import type { Attempt, DeliveryDetail, Page } from './api/overview'
 import { guarded } from './routes'
+import { loadIncidents } from './replay-loaders'
 import { defaultPageSize, eventTypeLimit, readEventQuery, readPaging } from './event-history'
 
 // Keep successful sections usable when an independent read fails.
@@ -114,6 +115,7 @@ export function deliveriesLoader({ params, request }: LoaderFunctionArgs) {
   const invalid = !validId(eventId) || !validId(endpointId) || (!!search.get('status') && !status)
   const filters = { ...(eventId && { eventId }), ...(endpointId && { endpointId }) }
   return guarded(request, async () => {
+    if (status === 'DeadLetter') return { query, incidents: await loadIncidents(id, request, search) }
     const results = invalid ? null : optional(listDeliveries(id, signal, {
       ...filters, ...(status && { status }), page: String(page), pageSize: String(pageSize),
     }))

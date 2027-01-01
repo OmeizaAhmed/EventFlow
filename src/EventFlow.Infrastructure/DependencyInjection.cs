@@ -72,6 +72,8 @@ public static class DependencyInjection
         services.AddScoped<IDeliveryRepository>(provider => provider.GetRequiredService<DeliveryRepository>());
         services.AddScoped<IDashboardRepository, DashboardRepository>();
         services.AddScoped<IDeliveryInspectionRepository, DeliveryInspectionRepository>();
+        services.AddScoped<RecoveryRepository>();
+        services.AddScoped<IRecoveryRepository>(sp => sp.GetRequiredService<RecoveryRepository>());
 
         // Services
         services.AddSingleton<IApiKeyService, ApiKeyService>();
@@ -108,8 +110,13 @@ public static class DependencyInjection
 
         services.AddOptions<DeliveryProcessingOptions>()
             .Bind(configuration.GetSection(DeliveryProcessingOptions.SectionName))
+            .Validate(options => options.BulkReplay.ProjectIds.All(id => id != Guid.Empty),
+                "DeliveryProcessing:BulkReplay:ProjectIds must contain nonempty project IDs.")
             .Validate(options => options.WorkerCount is >= 1 and <= 64,
                 "DeliveryProcessing:WorkerCount must be between 1 and 64.")
+            .Validate(options => options.ReplayWorkerCount is >= 1 and <= 16 &&
+                options.ReplayEndpointAttemptsPerSecond is >= 1 and <= 20 &&
+                options.ReplayEndpointOutstanding is >= 1 and <= 1000, "Invalid replay worker limits.")
             .Validate(options => options.PollInterval > TimeSpan.Zero && options.PollInterval <= TimeSpan.FromHours(1),
                 "DeliveryProcessing:PollInterval must be positive and at most one hour.")
             .Validate(options => options.LeaseDuration > TimeSpan.Zero && options.LeaseDuration <= TimeSpan.FromDays(1),
@@ -161,6 +168,8 @@ public static class DependencyInjection
                 : null,
             provider.GetRequiredService<ILogger<DeliveryJobScheduler>>()));
         services.AddScoped<DeliveryJobs>();
+        services.AddScoped<ReplayJobs>();
+        services.AddScoped<ReplayCoordinator>();
         services.AddHostedService<DeliveryJobHost>();
         
 

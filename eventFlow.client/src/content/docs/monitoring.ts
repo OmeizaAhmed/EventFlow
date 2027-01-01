@@ -66,7 +66,7 @@ export const monitoring: Guide[] = [
     ],
   },
   {
-    slug: 'dead-letters', label: 'Dead letters', title: 'Investigate and replay a delivery',
+    slug: 'dead-letters', label: 'Dead letters', title: 'Investigate and replay deliveries',
     summary: 'Recover one failed destination without sending the event again to endpoints that already succeeded.',
     shortcut: 'Dead letters',
     sections: [
@@ -86,6 +86,15 @@ export const monitoring: Guide[] = [
         id: 'replay', title: 'Replay one delivery',
         body: 'Select **Replay delivery** on the delivery details page. Check the event type and destination in the dialog, then select **Confirm replay**. Other endpoints are unaffected.',
         note: { kind: 'warning', text: 'A receiver may have already processed an event even if its response timed out. Make sure a second request cannot duplicate the order or payment.' },
+      },
+      {
+        id: 'bulk-replay', title: 'Preview an outage window',
+        body: 'Choose an endpoint and a time range in **Dead letters**. The default time field is when the delivery entered dead letter. Use **More filters** to switch to creation time or match an exact event type. The start is included and the end is excluded. Select the recovery status on a row to see related deliveries.\nAfter repairing the endpoint, select **Bulk replay**. Check the speed, then select **Preview replay** to check matches across all pages. Review the URL, time zone, eligible count and exclusions before confirming. A preview alone sends nothing.',
+        note: { kind: 'warning', text: 'Bulk replay must be enabled for your project before you can confirm a batch. A preview sends nothing. If confirmation loses its connection, retry in the same dialog or check Replay history before starting over.' },
+      },
+      {
+        id: 'replay-history', title: 'Inspect a replay batch',
+        body: 'Open **Replay history** to find batches by start time, endpoint or status. Closing progress leaves the batch running. For a changed destination, verify the new URL before approving the remaining deliveries.\nChoose **View failures** and expand a row for its last response. **Inspect** opens the replay. The original ID opens the first dead letter. A historical failure can have recovered since this batch. To retry only eligible failures, preview them and confirm a new linked batch.',
       },
       {
         id: 'verify', title: 'Verify the new delivery',

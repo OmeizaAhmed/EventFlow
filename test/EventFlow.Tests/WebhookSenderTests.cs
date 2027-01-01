@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using DeliveryFailureKind = EventFlow.Domain.Enums.DeliveryFailureKind;
 using EventFlow.Application.DTOs;
 using EventFlow.Application.Interfaces;
 using EventFlow.Infrastructure;
@@ -31,6 +32,7 @@ public class WebhookSenderTests
         var result = await Sender(client).SendAsync(Request);
         Assert.Equal(expected, result.Outcome);
         Assert.Equal(status, result.StatusCode);
+        Assert.Null(result.FailureKind);
     }
 
     [Fact]
@@ -71,8 +73,9 @@ public class WebhookSenderTests
     public async Task Send_InvalidUrlDoesNotSend(string url)
     {
         using var client = Client((_, _) => throw new InvalidOperationException("Must not send"));
-        Assert.Equal(WebhookSendOutcome.PermanentFailure,
-            (await Sender(client).SendAsync(Request with { Url = url })).Outcome);
+        var result = await Sender(client).SendAsync(Request with { Url = url });
+        Assert.Equal(WebhookSendOutcome.PermanentFailure, result.Outcome);
+        Assert.Equal(DeliveryFailureKind.DestinationRejected, result.FailureKind);
     }
 
     [Fact]
@@ -99,13 +102,16 @@ public class WebhookSenderTests
         var result = await Sender(client, new() { Timeout = TimeSpan.FromMilliseconds(25) }).SendAsync(Request);
         Assert.Equal(WebhookSendOutcome.RetryableFailure, result.Outcome);
         Assert.Contains("timed out", result.ErrorMessage);
+        Assert.Equal(DeliveryFailureKind.Timeout, result.FailureKind);
     }
 
     [Fact]
     public async Task Send_NetworkFailureIsRetryable()
     {
         using var client = Client((_, _) => throw new HttpRequestException("Connection refused"));
-        Assert.Equal(WebhookSendOutcome.RetryableFailure, (await Sender(client).SendAsync(Request)).Outcome);
+        var result = await Sender(client).SendAsync(Request);
+        Assert.Equal(WebhookSendOutcome.RetryableFailure, result.Outcome);
+        Assert.Equal(DeliveryFailureKind.Connection, result.FailureKind);
     }
 
     [Fact]
@@ -115,7 +121,9 @@ public class WebhookSenderTests
         {
             Content = new StreamContent(new BrokenStream())
         }));
-        Assert.Equal(WebhookSendOutcome.RetryableFailure, (await Sender(client).SendAsync(Request)).Outcome);
+        var result = await Sender(client).SendAsync(Request);
+        Assert.Equal(WebhookSendOutcome.RetryableFailure, result.Outcome);
+        Assert.Equal(DeliveryFailureKind.ResponseRead, result.FailureKind);
     }
 
     [Theory]

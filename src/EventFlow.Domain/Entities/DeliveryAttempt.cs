@@ -7,6 +7,7 @@ public class DeliveryAttempt
     public Delivery Delivery { get; private set; } = null!;
     public int AttemptNumber { get; private set; }
     public int? HttpStatusCode { get; private set; }
+    public Enums.DeliveryFailureKind? FailureKind { get; private set; }
     public string? ErrorMessage { get; private set; }
     public DateTime AttemptedAt { get; private set; }
     public bool Succeeded { get; private set; }
@@ -23,12 +24,14 @@ public class DeliveryAttempt
         bool succeeded,
         DateTime attemptedAt,
         string? responseBody,
-        long durationMilliseconds)
+        long durationMilliseconds,
+        Enums.DeliveryFailureKind? failureKind)
     {
         DeliveryAttemptId = Guid.NewGuid();
         DeliveryId = deliveryId;
         AttemptNumber = attemptNumber;
         HttpStatusCode = httpStatusCode;
+        FailureKind = failureKind;
         ErrorMessage = errorMessage;
         AttemptedAt = attemptedAt;
         Succeeded = succeeded;

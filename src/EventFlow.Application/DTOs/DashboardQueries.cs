@@ -51,7 +51,7 @@ public abstract class HistoryQuery : PageQuery
         return (from, before);
     }
 
-    private static DateTime? Instant(string? input, string field)
+    internal static DateTime? Instant(string? input, string field)
     {
         if (input == null) return null;
         if (!Regex.IsMatch(input, @"\A\d{4}-\d\d-\d\d[Tt]\d\d:\d\d:\d\d(?:\.\d+)?(?:[Zz]|[+-]\d\d:\d\d)\z") ||
