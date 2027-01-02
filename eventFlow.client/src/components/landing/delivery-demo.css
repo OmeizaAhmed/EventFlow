@@ -1,0 +1,217 @@
+.flow-board {
+  --route-border: color-mix(in srgb, var(--steel) 30%, var(--border));
+  --grid-dot: color-mix(in srgb, var(--connector) 24%, transparent);
+  border-block: 1px solid var(--border);
+  background-color: var(--landing-band);
+  background-image: radial-gradient(var(--grid-dot) .9px, transparent 1.1px);
+  background-size: 22px 22px;
+  background-position: center;
+  overflow: hidden;
+}
+.flow-layout {
+  position: relative;
+  display: grid;
+  grid-template-columns: clamp(11.5rem, 21%, 15.875rem) minmax(0, 1fr) clamp(19rem, 32%, 23rem);
+  align-items: center;
+  min-height: 382px;
+}
+.flow-outer, .flow-routes, .flow-mobile-cables {
+  fill: none;
+  stroke: var(--steel);
+  stroke-width: 1.4;
+  pointer-events: none;
+}
+.flow-layout .flow-outer {
+  position: absolute;
+  height: 100%;
+  width: max(160px, 50vw - 50%);
+}
+.flow-outer-in { right: 100%; }
+.flow-outer-out { left: 100%; }
+.flow-source, .flow-endpoints button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border: 1px solid var(--route-border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+.flow-source {
+  z-index: 1;
+  color: var(--muted);
+  font-weight: 490;
+  padding-inline: clamp(12px, 1.5vw, 20px);
+  min-height: 84px;
+  border-color: color-mix(in srgb, var(--steel) 50%, var(--border));
+}
+.flow-source code {
+  display: block;
+  color: var(--text);
+  font-size: clamp(.875rem, 1.3vw, 1.0625rem);
+  font-weight: 550;
+  margin-top: 2px;
+}
+.flow-source::after, .flow-endpoints button::before {
+  content: "";
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--landing-band);
+  border: 2px solid var(--connector);
+}
+.flow-source::after { right: -5px; }
+.flow-endpoints button::before { left: -5px; }
+.flow-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 7px;
+  color: var(--link);
+  background: var(--selected);
+}
+.flow-icon svg { width: 22px; height: 22px; }
+.flow-source .flow-icon { width: 44px; height: 44px; }
+.flow-endpoints { display: grid; gap: 38px; padding-block: 36px; }
+.flow-endpoints button {
+  text-align: left;
+  min-height: 76px;
+  transition: background var(--motion), border-color var(--motion);
+}
+.flow-endpoints button[aria-pressed="true"] {
+  background: var(--selected);
+  border-color: var(--connector);
+  outline: 1px solid var(--connector);
+  outline-offset: -1.5px;
+}
+.flow-endpoints button[aria-pressed="true"]:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.flow-endpoints button:hover { border-color: var(--connector); background: var(--hover); }
+.flow-endpoints button[aria-pressed="true"] .flow-icon { background: var(--surface); }
+.flow-name { flex: 1; font-size: 1.0625rem; letter-spacing: -.026em; font-weight: 600; }
+.flow-name code { display: block; font-size: .78125rem; font-weight: 450; color: var(--muted); letter-spacing: -.015em; }
+.flow-endpoints button > svg { width: 16px; height: 16px; margin-left: 0; color: var(--muted); }
+.flow-endpoints button[aria-pressed="true"] > svg { color: var(--link); }
+
+.flow-cables { position: relative; align-self: stretch; }
+.flow-cables .flow-routes { position: absolute; inset: 0; width: 100%; height: 100%; }
+.flow-routes path, .flow-outer path { vector-effect: non-scaling-stroke; }
+.flow-wire { stroke: var(--connector); stroke-width: 2.2; }
+/* A round cap on a zero-length segment stays circular as the cables stretch. */
+.flow-point { stroke: var(--connector); stroke-width: 11; stroke-linecap: round; }
+.flow-hollow { stroke: var(--landing-band); stroke-width: 7; }
+.flow-ring { fill: var(--landing-band); stroke: var(--connector); stroke-width: 1.8; }
+.flow-dot { fill: var(--connector); stroke: var(--landing-band); stroke-width: 1.8; }
+.flow-mobile-cables, .flow-pulse { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .flow-pulse {
+    display: block;
+    stroke: var(--link);
+    stroke-width: 6;
+    stroke-linecap: round;
+    stroke-dasharray: 5 100;
+    animation: replay-branch 650ms ease-out forwards;
+  }
+  @keyframes replay-branch {
+    from { stroke-dashoffset: 6; }
+    90% { opacity: 1; }
+    to { stroke-dashoffset: -100; opacity: 0; }
+  }
+}
+
+/* One isometric hub sits above the routes. Scale it independently to keep its aspect ratio. */
+.flow-hub {
+  position: absolute;
+  top: 50%;
+  left: 49.2%;
+  transform: translate(-50%, -50%);
+  width: clamp(128px, 41%, 244px);
+  aspect-ratio: 212 / 184;
+  pointer-events: none;
+}
+.flow-hub svg { width: 100%; height: 100%; }
+.flow-hub::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 38.6%;
+  width: 30.2%;
+  aspect-ratio: 1;
+  background: var(--brand-mark);
+  mask: url("/favicon.svg") center / contain no-repeat;
+  transform: translate(-50%, -50%) matrix(.9, -.46, .9, .46, 0, 0);
+}
+.flow-layer { stroke: var(--steel); stroke-width: 1.2; }
+.flow-layer-top .flow-lid { fill: var(--raised); }
+.flow-layer-top .flow-left { fill: var(--selected); }
+.flow-layer-top .flow-right { fill: var(--route-border); }
+.flow-layer-middle { stroke: var(--navy); }
+.flow-layer-middle .flow-lid { fill: var(--sapphire); }
+.flow-layer-middle .flow-left { fill: var(--primary-hover); }
+.flow-layer-middle .flow-right { fill: var(--navy); }
+.flow-layer-base .flow-lid { fill: var(--selected); }
+.flow-layer-base .flow-left { fill: var(--steel); }
+.flow-layer-base .flow-right { fill: color-mix(in srgb, var(--steel) 70%, var(--sapphire)); }
+[data-theme="dark"] .flow-layer-middle { stroke: var(--steel); }
+[data-theme="dark"] .flow-layer-top .flow-right, [data-theme="dark"] .flow-layer-base .flow-right { fill: var(--navy); }
+[data-theme="dark"] .flow-layer-base .flow-left { fill: var(--selected); }
+@media (max-width: 1100px) {
+  .flow-endpoints button, .flow-source { gap: 10px; padding-inline: 12px; }
+  .flow-name code span { display: none; }
+  .flow-source .flow-icon { width: 34px; height: 34px; }
+  .flow-name { font-size: 1rem; }
+  .flow-icon { width: 32px; height: 32px; }
+}
+@media (min-width: 740px) and (max-width: 900px) {
+  .flow-layout { min-height: 316px; }
+  .flow-endpoints { gap: 26px; padding-block: 28px; }
+  .flow-endpoints button { min-height: 68px; }
+  .flow-hub { width: 47%; }
+}
+@media (max-width: 739px) {
+  .flow-layout {
+    --tail: 50px;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+    gap: 20px 0;
+    padding-block: 18px 26px;
+    min-height: 363px;
+  }
+  .flow-layout .flow-outer { width: 52px; height: 80px; top: 24px; }
+  .flow-outer-out { display: none; }
+  .flow-source { min-height: 56px; padding: 6px 15px 6px 10px; gap: 8px; font-size: .75rem; }
+  .flow-source code { font-size: .875rem; margin: 0; }
+  .flow-source .flow-icon, .flow-endpoints .flow-icon, .flow-endpoints button[aria-pressed="true"] .flow-icon {
+    width: 27px; height: 30px; background: transparent;
+  }
+  .flow-icon svg { width: 20px; height: 20px; }
+  .flow-cables { margin-right: 8px; height: 94px; }
+  .flow-hub { width: 110px; left: auto; right: 0; transform: translateY(-50%); z-index: 1; }
+  .flow-cables .flow-routes { width: calc(200% - 200px); max-width: none; height: 200px; top: -53px; clip-path: inset(0 50% 0 0); }
+  .flow-point { stroke-width: 9px; }
+  .flow-hollow { stroke-width: 6px; }
+  .flow-endpoints { position: relative; margin-right: var(--tail); grid-column: 1 / -1; padding: 0; gap: 13px; }
+  .flow-source { margin-block: 19px; }
+  .flow-endpoints button { min-height: 60px; padding: 5px 9px; gap: 8px; z-index: 1; }
+  .flow-endpoints button::before { left: auto; right: -5px; }
+  .flow-endpoints button > svg { width: 15px; height: 15px; }
+  .flow-name { font-size: .9375rem; }
+  .flow-name code { font-size: .75rem; }
+  .flow-endpoints .flow-mobile-cables {
+    display: block; position: absolute; width: 70px; height: calc(100% + 70px); left: 100%; top: -70px;
+  }
+  .flow-mobile-cables .flow-wire { stroke-width: 1.65; }
+}
+@media (max-width: 359px) {
+  .flow-layout { --tail: 42px; }
+  .flow-source { padding-inline: 5px 10px; gap: 4px; }
+  .flow-source code { font-size: .8125rem; }
+  .flow-hub { width: 86px; }
+  .flow-cables .flow-routes { width: calc(200% - 150px); }
+  .flow-endpoints .flow-icon { display: none; }
+  .flow-endpoints button { padding-inline: 11px; }
+  .flow-name { font-size: .875rem; }
+}

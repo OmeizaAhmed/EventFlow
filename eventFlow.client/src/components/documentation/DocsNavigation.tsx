@@ -5,6 +5,7 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { ThemeSwitcher } from '../ThemeSwitcher'
+import { hasSessionHint } from '../../api/client'
 import { docsPath, guideShortcut } from '../../documentation'
 import type { Guide } from '../../documentation'
 import { guides, topicGroups } from '../../content/docs'
@@ -35,7 +36,8 @@ export function DocsHeader({ guide, projectId, open }: Navigation & {
       </button>
       <div className="docs-tools">
         <ThemeSwitcher />
-        <Link to={projectId ? projectBase(projectId) : '/'} className="button primary">Dashboard <ArrowUpRight /></Link>
+        <Link to={projectId ? projectBase(projectId) : hasSessionHint() ? '/projects' : '/login'}
+          className="button primary">Dashboard <ArrowUpRight /></Link>
       </div>
     </div>
     <div className="docs-compact">

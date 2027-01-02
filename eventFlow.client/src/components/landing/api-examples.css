@@ -1,0 +1,166 @@
+.landing-api > .landing-wrap {
+  padding-block: 76px;
+  border-bottom: 1px solid var(--border);
+}
+.landing-api .api-intro { padding-bottom: 48px; }
+.landing-api .landing-copy { max-width: 21rem; margin-block: 16px 44px; }
+
+.landing-api .api-terminal {
+  --api-surface: var(--code-bg);
+  --api-divider: color-mix(in srgb, var(--steel) 23%, var(--navy));
+  --api-accent: color-mix(in srgb, var(--steel) 62%, var(--ice));
+  --api-success: color-mix(in srgb, var(--Delivered-bg) 76%, var(--Delivered-text));
+  color-scheme: dark;
+  color: var(--code-text);
+  background: var(--api-surface);
+  min-width: 0;
+  border: 1px solid var(--api-divider);
+  border-radius: var(--radius-panel);
+  font-size: .9375rem;
+}
+[data-theme="dark"] .landing-api .api-terminal {
+  --api-surface: var(--landing-band);
+  --api-divider: var(--border);
+  --api-success: var(--Delivered-text);
+}
+.landing-api .api-string,
+.landing-api .api-terminal .landing-link { color: var(--api-accent); }
+.landing-api .api-highlight { color: var(--api-success); }
+.landing-api .api-terminal :focus-visible { outline-color: var(--ice); outline-offset: -3px; }
+.landing-api .api-controls, .landing-api .api-steps, .landing-api .api-tools {
+  display: flex;
+  align-items: center;
+}
+.landing-api .api-controls {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+  padding-inline: 24px 20px;
+  min-height: 63px;
+  border-bottom: 1px solid var(--api-divider);
+}
+.landing-api .api-steps { gap: 24px; align-self: stretch; }
+.landing-api .api-steps button {
+  position: relative;
+  padding-inline: 4px;
+  min-height: 44px;
+  color: var(--api-accent);
+}
+.landing-api .api-steps button[aria-pressed="true"] {
+  color: var(--code-text);
+  font-weight: 600;
+}
+.landing-api .api-steps button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 4px -1px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--api-accent);
+}
+.landing-api .api-tools { gap: 12px; }
+.landing-api .api-tools label { position: relative; }
+.landing-api .api-tools select {
+  appearance: none;
+  cursor: pointer;
+  color: var(--code-text);
+  padding-inline: 6px 24px;
+  min-height: 44px;
+  text-align: right;
+  font-size: .875rem;
+  font-weight: 500;
+  border-radius: var(--radius-control);
+}
+.landing-api .api-tools option { background: var(--api-surface); }
+.landing-api .api-tools label svg {
+  pointer-events: none;
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  right: 2px;
+  color: var(--steel);
+  width: 16px;
+}
+.landing-api .api-tools .icon-button { width: 44px; min-height: 44px; }
+.landing-api .api-tools label::after {
+  content: "";
+  position: absolute;
+  top: 25%;
+  bottom: 25%;
+  right: -6px;
+  border-right: 1px solid var(--api-divider);
+}
+.landing-api .api-controls :is(button, select):hover,
+.landing-api .api-setup summary:hover { background: var(--api-divider); color: var(--code-text); }
+
+.landing-api .api-terminal pre {
+  margin: 0;
+  padding: 20px 26px;
+  max-height: 22rem;
+  overflow: auto;
+  font: .9375rem/1.53125rem var(--font-code);
+  counter-reset: api-row;
+}
+.landing-api .api-terminal pre code { font: inherit; }
+.landing-api .api-line::before {
+  counter-increment: api-row;
+  content: counter(api-row);
+  display: inline-block;
+  width: 34px;
+  font-size: .8125rem;
+  color: var(--steel);
+  user-select: none;
+}
+.landing-api .api-setup { border-top: 1px solid var(--api-divider); font-size: .875rem; }
+.landing-api .api-setup summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 32px;
+  padding: 12px 26px;
+  min-height: 56px;
+  border-radius: 0 0 var(--radius-panel) var(--radius-panel);
+}
+.landing-api .api-setup summary::-webkit-details-marker { display: none; }
+.landing-api .api-setup summary > :is(.api-highlight, .api-setup-label) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.landing-api .api-setup .api-highlight { font: 500 .875rem/1.5 var(--font-code); }
+.landing-api .api-setup svg { width: 16px; height: 16px; }
+.landing-api .api-setup-label { margin-left: auto; color: var(--api-accent); }
+.landing-api .api-setup[open] .api-setup-label svg { transform: rotate(180deg); }
+.landing-api .api-setup > div { padding: 4px 26px 20px; display: grid; justify-items: start; gap: 12px; }
+.landing-api .api-setup code { color: var(--api-accent); }
+
+@media (max-width: 900px) {
+  .landing-api > .landing-wrap { padding-block: 48px; }
+  .landing-api .api-intro { padding-bottom: 0; }
+  .landing-api .landing-copy { margin-block: 12px 16px; max-width: 38rem; }
+}
+@media (max-width: 600px) {
+  .landing-api > .landing-wrap { padding-block: 40px 48px; }
+  .landing-api .api-controls { min-height: 60px; padding-inline: 12px 8px; font-size: .875rem; }
+  .landing-api .api-steps { gap: 18px; }
+  .landing-api .api-terminal pre {
+    padding: 20px 16px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font: .78125rem/1.375rem var(--font-code);
+  }
+  .landing-api .api-line::before { display: none; }
+  .landing-api .api-argument { white-space: pre; }
+  .landing-api .api-setup summary { gap: 6px 12px; padding-inline: 16px; }
+  .landing-api .api-setup, .landing-api .api-setup .api-highlight { font-size: .8125rem; }
+  .landing-api .api-setup-label span { display: none; }
+  .landing-api .api-setup > div { padding-inline: 16px; }
+}
+@media (max-width: 370px) {
+  .landing-api .api-steps { gap: 4px; }
+  .landing-api .api-tools { gap: 4px; }
+  .landing-api .api-tools label::after { display: none; }
+  .landing-api .api-setup summary { padding-inline: 12px; gap: 6px; }
+}
